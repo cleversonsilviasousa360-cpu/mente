@@ -1171,7 +1171,7 @@ $('#ztl').onclick=()=>{
 
 /* connect */
 let linking=null;
-function startLink(){if(!sel)return;linking=sel;stage.classList.add('linking');if(mob())app.classList.remove('showR');
+function startLink(){if(!sel)return;linking=sel;stage.classList.add('linking');if(mob())app.classList.remove('showR');if(SCR!=='mente')go('mente');if(MODE==='rede')setTimeout(()=>netFit(),30);else if(V){V.dT=Math.max(V.dT,4.4);V.gyT=.2}nHot=null;
   out.innerHTML=`<div class="toast">Toque no neurônio para ligar a ${esc(proj(sel)?.name)}<button type="button" id="lkX">Cancelar</button></div>`}
 function stopLink(){linking=null;stage.classList.remove('linking');if(out.querySelector('#lkX'))out.innerHTML=''}
 function finishLink(h){const a=proj(linking),b=h&&proj(h);stopLink();if(!a||!b||a.id===b.id)return;
