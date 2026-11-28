@@ -150,8 +150,10 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 .mbox select{height:40px;border-radius:9px;border:1px solid var(--ln);background:var(--p2);padding:0 8px;font-size:16px;color:var(--ink)}
 .mact{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 #shade{display:none}
-.hb{width:36px;height:36px;border-radius:50%;border:1px solid var(--ln);background:var(--p2);color:var(--mu);font:700 16px Sora,Inter,sans-serif;display:grid;place-items:center;flex:none}
-.hb:hover{color:var(--ink);border-color:#2d3c63}
+.hb{height:36px;padding:0 14px 0 6px;border-radius:18px;border:1px solid rgba(95,208,255,.45);background:rgba(95,208,255,.1);color:#bfeaff;display:inline-flex;align-items:center;gap:8px;flex:none;font-weight:500;white-space:nowrap}
+.hb b{width:24px;height:24px;border-radius:50%;background:var(--hi);color:#03121d;display:grid;place-items:center;font:700 14px Sora,Inter,sans-serif}
+.hb:hover{background:rgba(95,208,255,.18);color:#fff}
+@media(max-width:1000px){.hb{padding:0 6px}.hb span{display:none}}
 #tour{position:fixed;inset:0;z-index:40}
 #tour[hidden]{display:none}
 #tHole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(2,4,10,.74),0 0 0 2px rgba(95,208,255,.7),0 0 30px rgba(95,208,255,.35);transition:all .35s ease;pointer-events:none}
@@ -285,7 +287,7 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar na mente" autocomplete="off" aria-label="Buscar projetos"></label>
     <div class="sp"></div>
     <button class="btn pri" id="bNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Novo projeto</span></button>
-    <button class="hb" id="bHelp" aria-label="Como usar" title="Como usar">?</button>
+    <button class="hb" id="bHelp" aria-label="Como usar" title="Como usar"><b>?</b><span>Como usar</span></button>
     <button class="ib" id="bR" aria-label="Painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/></svg></button>
   </header>
   <aside id="left"><label class="dsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q2" type="search" placeholder="Buscar na mente" autocomplete="off" aria-label="Buscar projetos"></label><div id="list"></div></aside>
