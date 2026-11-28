@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" data-m>
 <title data-m>Mente</title>
 <meta name="theme-color" content="#04060c">
+<meta name="author" content="Cleverson Silva">
 <meta name="description" content="Todos os seus projetos num só cérebro: um mapa 3D onde cada projeto é um neurônio.">
 <meta property="og:title" content="Mente">
 <meta property="og:description" content="Todos os seus projetos num só cérebro.">
@@ -282,6 +283,10 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 #app.vit #nav,#app.vit #legend,#app.vit #cap,#app.vit #zoom,#app.vit #demoBar,#app.vit #empty,#app.vit #netui,#app.vit #labels,#app.vit .scr,#app.vit #right{display:none!important}
 #app.vit #stage{pointer-events:none}
 /* layout v2: telas */
+.about{display:grid;gap:4px;padding:16px;border:1px solid var(--ln);border-radius:14px;background:var(--p1);font-size:14px;color:var(--mu)}
+.about b{font:600 18px Sora,Inter,sans-serif;color:var(--ink)}
+.about strong{font-weight:600;background:linear-gradient(90deg,#5fd0ff,#c3b5ff 55%,#ffb547);-webkit-background-clip:text;background-clip:text;color:transparent}
+.about a{color:var(--hi);text-decoration:none;margin-top:6px}
 #empty{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:4;width:min(420px,calc(100% - 32px));text-align:center;background:rgba(8,12,23,.86);border:1px solid #24345a;border-radius:16px;padding:22px 20px;backdrop-filter:blur(8px)}
 #empty[hidden]{display:none}
 #empty h2{margin-bottom:6px}
@@ -759,7 +764,8 @@ function paneSettings(){
   <h3>Dados</h3><p class="lead" style="margin-bottom:8px">Tudo fica salvo neste aparelho. Use o backup para levar sua mente para outro.</p>
   <div class="add" style="flex-wrap:wrap"><button class="btn" id="bEx2">Ver mente de exemplo</button><button class="btn" id="bDown">Baixar backup</button><label class="btn" style="cursor:pointer">Restaurar backup<input type="file" id="impf" accept=".json,application/json" hidden></label><button class="btn" id="bCopy">Copiar JSON</button></div>
   <span id="impm" class="note" style="display:block"></span>
-  <button class="danger" id="bWipe">Apagar tudo e começar do zero</button>`;
+  <button class="danger" id="bWipe">Apagar tudo e começar do zero</button>
+  <h3>Sobre</h3><div class="about"><b>Mente</b><span>Criado por <strong>Cleverson Silva</strong></span><a href="index.html">Conhecer a Mente</a></div>`;
 }
 function select(id){
   sel=id&&proj(id)?id:null;tab='n';if(sel&&MODE==='rede')netFocus(sel);

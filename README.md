@@ -1,5 +1,7 @@
 # Mente
 
+Criado por **Cleverson Silva**.
+
 Todos os meus projetos num só cérebro: um mapa 3D em que cada projeto é um neurônio.
 
 - Página única: `index.html` (HTML, CSS e JavaScript, com Three.js/WebGL)
