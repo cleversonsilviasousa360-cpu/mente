@@ -426,7 +426,7 @@ let brain=null,nodesO=null,linksO=null,pulsesO=null,NP={},curves=[],pulses=[];
 const uB={uM:{value:0},uTime:{value:0},uPR:{value:1},uFK:{value:0},uFocus:{value:null},uTint:{value:null},uAct:{value:[]},uActC:{value:[]}};
 const fire={};let nodeIdx={},baseSz={},actIds=[],actBase=[],hold=0;
 const VS_B=`attribute float aB;attribute float aSize;attribute float aPhase;attribute vec3 aU;attribute vec3 aUC;uniform float uM;uniform float uTime;uniform float uPR;uniform float uFK;uniform vec3 uFocus;uniform vec3 uTint;uniform vec4 uAct[12];uniform vec3 uActC[12];varying vec3 vC;varying float vA;
-void main(){float m=smoothstep(aPhase*.4,aPhase*.4+.6,uM);vec3 p=mix(position,aU,m*m*(3.-2.*m));vec4 mv=modelViewMatrix*vec4(p,1.);vec3 ac=vec3(0.);for(int i=0;i<12;i++){float dd=distance(position,uAct[i].xyz);ac+=uActC[i]*uAct[i].w*smoothstep(.42,0.,dd);}float tw=.62+.38*sin(uTime*1.7+aPhase*6.2831);float d=distance(position,uFocus);float f=uFK*smoothstep(.6,0.,d);
+void main(){float m=smoothstep(aPhase*.4,aPhase*.4+.6,uM);vec3 p=mix(position,aU,m*m*(3.-2.*m));vec4 mv=modelViewMatrix*vec4(p,1.);vec3 ac=vec3(0.);for(int i=0;i<12;i++){float dd=distance(position,uAct[i].xyz);ac+=uActC[i]*uAct[i].w*smoothstep(.42,0.,dd);}ac=min(ac*.45,vec3(.5));float tw=.62+.38*sin(uTime*1.7+aPhase*6.2831);float d=distance(position,uFocus);float f=uFK*smoothstep(.6,0.,d);
 vC=mix(mix(uTint*aB*1.35,aUC*(.7+aB*.5),m),vec3(1.,.74,.38)*1.4,f*.75*(1.-m))+ac*aB*1.1*(1.-m);vA=tw*(.85+f*.9)+min(length(ac),1.)*.4*(1.-m);gl_PointSize=aSize*uPR*(1.+f*1.1)*(1.+m*.4)*(11./-mv.z);gl_Position=projectionMatrix*mv;}`;
 const FS_B=`varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=smoothstep(.5,0.,d);gl_FragColor=vec4(vC,a*a*vA*.9);}`;
 const VS_N=`attribute vec3 aC;attribute float aSize;attribute float aA;uniform float uPR;varying vec3 vC;varying float vA;
@@ -802,7 +802,7 @@ document.addEventListener('click',e=>{
     case 'bX':select(null);break;
     case 'bSee':go('mente');if(sel){focusOn(sel);if(MODE==='rede')netFocus(sel)}renderPane();break;
     case 'navNew':case 'bNew2':case 'eFirst':openModal();break;
-    case 'eEx':enterDemo();break;
+    case 'eEx':go('mente');enterDemo();break;
     case 'eTour':tourOpen();break;
     case 'bBack':select(null);break;
     case 'bNew':openModal();break;
@@ -816,7 +816,7 @@ document.addEventListener('click',e=>{
     case 'nReset':S.settings.net=Object.assign({},NETDEF);renderNetPanel();buildNet();nAlpha=1;save();break;
     case 'bFirst':openModal();break;
     case 'bTour':tourOpen();break;
-    case 'bEx':case 'bEx2':enterDemo();break;
+    case 'bEx':case 'bEx2':go('mente');enterDemo();break;
     case 'bDemoX':exitDemo();break;
     case 'bExClr':exitDemo();break;
     case 'bDown':{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mente-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);break}
@@ -1154,11 +1154,11 @@ function setMode(m){const to=m==='rede'?'rede':'cerebro';if(to===MODE&&!morph)re
   const anim=!!R&&!reduce&&!document.hidden;
   if(to==='rede'){
     if(anim&&netPrep()!==false&&NN.length){stage.classList.add('morph');morphTargets();uB.uM.value=0;morph={dir:1,t0:performance.now()}}
-    else{MODE='rede';stage.classList.add('rede');netBurst()}
+    else{morph=null;stage.classList.remove('morph');MODE='rede';stage.classList.add('rede');netBurst()}
   }else{
     $('#netPanel').hidden=true;
     if(anim&&NN.length){morphTargets();uB.uM.value=1;morph={dir:-1,t0:performance.now()};stage.classList.add('morph')}
-    else uB.uM.value=0;
+    else{uB.uM.value=0;morph=null;stage.classList.remove('morph')}
     MODE='cerebro';stage.classList.remove('rede');buildGraph();
   }
   save()}
@@ -1182,7 +1182,7 @@ const TOUR=[
 ];
 function tourOpen(){TI=0;$('#tour').hidden=false;$('#modal').hidden=true;tourShow()}
 function tourClose(start,keep){const s=TOUR[TI];if(s&&s.post)s.post();$('#tour').hidden=true;try{localStorage.setItem('mente:tour','1')}catch(e){}
-  const pm=tourPrev;tourPrev=null;if(start||(!keep&&tourDemo)){if(DEMO&&tourDemo)exitDemo();tourDemo=false;if(pm&&pm!==MODE)setMode(pm);if(start)openModal()}if(keep)tourDemo=false}
+  const pm=tourPrev;tourPrev=null;if(start||(!keep&&tourDemo)){if(DEMO&&tourDemo)exitDemo();tourDemo=false;if(pm&&pm!==S.settings.mode)setMode(pm);if(start)openModal()}if(keep)tourDemo=false}
 function tourGo(d){const s=TOUR[TI];if(s&&s.post)s.post();TI=Math.max(0,Math.min(TOUR.length-1,TI+d));tourShow()}
 function tourShow(){
   const s=TOUR[TI];if(s.pre)s.pre();
