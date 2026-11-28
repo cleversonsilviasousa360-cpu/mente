@@ -283,6 +283,35 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 #app.vit #nav,#app.vit #legend,#app.vit #cap,#app.vit #zoom,#app.vit #demoBar,#app.vit #empty,#app.vit #netui,#app.vit #labels,#app.vit .scr,#app.vit #right{display:none!important}
 #app.vit #stage{pointer-events:none}
 /* layout v2: telas */
+#focusBar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:24px;background:rgba(10,16,30,.94);border:1px solid rgba(255,181,71,.55);box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 24px rgba(255,181,71,.15);font-size:14px;white-space:nowrap;max-width:calc(100vw - 16px)}
+#focusBar[hidden]{display:none}
+#focusBar .fdot{width:9px;height:9px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac);animation:fp 1.6s ease-in-out infinite}
+#focusBar.paused .fdot{animation:none;opacity:.4}
+@keyframes fp{50%{transform:scale(1.6);opacity:.6}}
+#focusBar .ftxt{overflow:hidden;text-overflow:ellipsis;color:#ffe2b0}
+#fTime{font:600 17px Sora,Inter,sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+#focusBar button{border:1px solid var(--ln);background:var(--p2);border-radius:16px;padding:5px 11px;font-size:13px}
+#focusBar #fDone{background:var(--ac);border-color:var(--ac);color:#1a1204;font-weight:600}
+#focusBar #fCancel{width:30px;padding:5px 0;color:var(--mu)}
+@media(max-width:600px){#focusBar .ftxt{display:none}}
+.focus{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 2px}
+.focus span{font-size:13px;color:var(--mu);margin-right:4px}
+.focus button{border:1px solid rgba(255,181,71,.45);background:rgba(255,181,71,.08);color:#ffd9a0;border-radius:16px;padding:5px 12px;font-size:13px;font-weight:500}
+.focus button:hover{background:rgba(255,181,71,.16)}
+.ftot{font-size:12px;color:var(--mu);margin-top:4px}
+#cmd{position:fixed;inset:0;z-index:35;background:rgba(2,4,10,.6);display:grid;place-items:start center;padding:12vh 12px 12px}
+#cmd[hidden]{display:none}
+.cbox{width:min(620px,100%);background:var(--p1);border:1px solid #2a3961;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+#cmdq{width:100%;border:0;border-bottom:1px solid var(--ln);background:none;padding:16px 18px;font-size:17px;outline:none;color:var(--ink)}
+#cmdl{max-height:min(52vh,440px);overflow:auto;padding:6px}
+.ci{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;border-radius:10px;padding:9px 12px;text-align:left;font-size:15px;color:var(--ink)}
+.ci i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--mu)}
+.ci small{margin-left:auto;color:var(--mu);font-size:12px;white-space:nowrap}
+.ci.on{background:var(--p3)}
+.ci em{font-style:normal;color:var(--mu)}
+.cnone{padding:16px;color:var(--mu);font-size:14px}
+.chint{border-top:1px solid var(--ln);padding:8px 14px;font-size:12px;color:var(--mu)}
+@media(pointer:coarse){.chint{display:none}}
 .it.sub{margin-left:calc(var(--d,1)*14px);width:calc(100% - var(--d,1)*14px);border-left:2px solid var(--ln);border-radius:0 9px 9px 0}
 .crumb{font-size:13px;color:var(--mu);margin:8px 0 -2px}
 .crumb button{border:0;background:none;color:var(--hi);padding:0;font-size:13px}
@@ -344,7 +373,7 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 @media(max-width:700px){
 #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"main" "nav"}
 #nav{flex-direction:row;justify-content:space-around;align-items:stretch;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));border-right:0;border-top:1px solid var(--ln)}
-#nav .brand,#nav .nsp,#bHelp{display:none}
+#nav .brand,#nav .nsp,#bHelp,#navCmd{display:none}
 .nb{width:auto;flex:1;min-height:54px;font-size:11px;padding:0}
 .nb.new{order:3;margin:0}
 .nb[data-scr=mente]{order:1}.nb[data-scr=hoje]{order:2}.nb[data-scr=proj]{order:4}.nb[data-scr=aj]{order:5}
@@ -367,6 +396,7 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
     <button class="nb" data-scr="proj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Projetos</span></button>
     <button class="nb" data-scr="aj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Ajustes</span></button>
     <div class="nsp"></div>
+    <button class="nb" id="navCmd" aria-label="Buscar e comandos (Ctrl+K)" title="Buscar e comandos (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Buscar</span></button>
     <button class="nb" id="bHelp" aria-label="Como usar"><b>?</b><span>Ajuda</span></button>
   </nav>
   <section class="scr" id="scrProj"><div class="scrw"><div class="sh"><h1>Projetos</h1><button class="go" id="bNew2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg><span>Novo projeto</span></button></div><div id="bar"></div><label class="dsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q2" type="search" placeholder="Buscar em projetos, passos e anotações" autocomplete="off" aria-label="Buscar projetos"></label><div id="list"></div></div></section>
@@ -396,6 +426,8 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
   </aside>
   <div id="shade"></div>
 </div>
+<div id="focusBar" hidden data-m><span class="fdot"></span><span class="ftxt">Foco em <b id="fName2"></b></span><b id="fTime">25:00</b><button type="button" id="fPause">Pausar</button><button type="button" id="fDone">Concluir</button><button type="button" id="fCancel" aria-label="Cancelar foco">×</button></div>
+<div id="cmd" hidden data-m><div class="cbox" role="dialog" aria-modal="true" aria-label="Buscar e comandos"><input id="cmdq" autocomplete="off" placeholder="Busque um projeto ou digite um comando"><div id="cmdl" role="listbox"></div><div class="chint">↑ ↓ para escolher · Enter para abrir · Esc para fechar</div></div></div>
 <div id="tour" hidden data-m><div id="tHole"></div><div id="tCard" role="dialog" aria-modal="true" aria-labelledby="tTitle"></div></div>
 <div id="modal" hidden data-m>
   <form class="mbox" id="fNew">
@@ -754,6 +786,8 @@ function paneOverview(){
   const avg=live.length?Math.round(live.reduce((s,p)=>s+(+p.progress||0),0)/live.length):0;
   const nx=[];[...ps].filter(p=>p.status==='ativo').sort((a,b)=>(b.upd||'').localeCompare(a.upd||'')).forEach(p=>p.tasks.forEach((t,i)=>{if(!t.d)nx.push([p,t,i])}));
   return `<h2>${viewDay==null?'Hoje':'Sua mente em '+fmtDay(viewDay)}</h2><p class="lead">${ps.length} projetos acesos em ${S.areas.filter(a=>ps.some(p=>p.area===a.id)).length} regiões. Seus números, o que está ficando esquecido e os próximos passos.</p>
+  ${(()=>{const L=S.projects.map(p=>[p,focusMin(p,7)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),tot=L.reduce((s,x)=>s+x[1],0);
+    return tot?`<h3>Foco nos últimos 7 dias <span>${fmtMin(tot)}</span></h3>${L.slice(0,4).map(([p,m])=>`<div class="arow"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span><span class="tr"><u style="width:${Math.round(m/L[0][1]*100)}%;background:var(--ac)"></u></span><em>${fmtMin(m)}</em></div>`).join('')}`:''})()}
   <div class="figs"><div class="fig3"><b>${ps.filter(p=>p.status==='ativo').length}</b><span>ativos</span></div><div class="fig3"><b>${open}</b><span>passos abertos</span></div><div class="fig3"><b>${avg}%</b><span>progresso médio</span></div></div>
   <h3>Por região</h3>${S.areas.map(a=>{const xs=ps.filter(p=>p.area===a.id),v=xs.length?Math.round(xs.reduce((s,p)=>s+(+p.progress||0),0)/xs.length):0;return `<div class="arow"><span>${esc(a.name)}</span><span class="tr"><u style="width:${v}%;background:${esc(a.color)}"></u></span><em>${xs.length?v+'%':'vazio'}</em></div>`}).join('')}
   ${(()=>{const fg=S.settings.memory?ps.filter(p=>p.status!=='concluido'&&age(p)>=(+S.settings.half||14)).sort((a,b)=>age(b)-age(a)):[];return fg.length?`<h3>Esquecendo <span>${fg.length}</span></h3>${fg.map(p=>`<div class="nx" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><div><button data-go="${esc(p.id)}" style="color:var(--ink);font-size:14px">${esc(p.name)}</button><small>Sem mexer ${ago(age(p))}</small></div><button class="rv" data-rv="${esc(p.id)}">Reavivar</button></div>`).join('')}`:''})()}
@@ -771,6 +805,8 @@ function paneDetail(p){
   ${p.parent&&proj(p.parent)?`<div class="crumb">Parte de <button data-go="${esc(p.parent)}">${esc(proj(p.parent).name)}</button></div>`:''}
   <textarea class="ti" id="fName" rows="1" aria-label="Nome" maxlength="80">${esc(p.name)}</textarea>
   <div class="two"><label>Status<select id="fStatus">${opt(STATUS,p.status)}</select></label><label>Região<select disabled><option>${esc(LOBES[a.lobe]?.[0]||'')}</option></select></label></div>
+  <div class="focus"><span>Modo foco</span><button data-focus="15">15 min</button><button data-focus="25">25 min</button><button data-focus="50">50 min</button></div>
+  ${(()=>{const t=focusMin(p),w=focusMin(p,7);return t?`<div class="ftot">Focado ${fmtMin(t)} no total${w?' · '+fmtMin(w)+' nos últimos 7 dias':''}</div>`:''})()}
   <div class="pr"><input type="range" id="fProg" min="0" max="100" step="5" value="${+p.progress||0}" aria-label="Progresso"><b id="pv">${+p.progress||0}%</b></div>
   <h3>Descrição</h3><textarea class="f" id="fDesc" placeholder="O que é esse projeto?">${esc(p.desc)}</textarea>
   <h3>Próximos passos <span>${dn}/${p.tasks.length}</span></h3>
@@ -844,6 +880,7 @@ document.addEventListener('click',e=>{
   const p=sel&&proj(sel);
   if(t.dataset.t){tab=t.dataset.t;renderPane();return}
   if(t.dataset.ul!==undefined&&p){p.links=p.links.filter(l=>l!==t.dataset.ul);const o=proj(t.dataset.ul);if(o)o.links=(o.links||[]).filter(l=>l!==p.id);touch(p);refresh();renderPane();save();return}
+  if(t.dataset.focus&&p){focusStart(p.id,+t.dataset.focus);return}
   if(t.dataset.dr!==undefined&&p){p.refs.splice(+t.dataset.dr,1);touch(p);renderPane();save();return}
   if(t.dataset.dt!==undefined&&p){p.tasks.splice(+t.dataset.dt,1);touch(p);refresh(true);renderPane();save();return}
   if(t.dataset.pal){S.settings.palette=t.dataset.pal;if(R)uB.uTint.value.set(PAL[t.dataset.pal][1]);renderPane();save();return}
@@ -854,6 +891,10 @@ document.addEventListener('click',e=>{
     case 'bL':app.classList.toggle('showL');app.classList.remove('showR');break;
     case 'bR':app.classList.toggle('showR');app.classList.remove('showL');break;
     case 'bX':select(null);break;
+    case 'navCmd':cmdOpen();break;
+    case 'fPause':focusPause();break;
+    case 'fDone':focusEnd(true);break;
+    case 'fCancel':focusEnd(false);break;
     case 'bInside':{const id=sel;select(null);go('mente');setInside(id);break}
     case 'inX':setInside(null);break;
     case 'bSee':go('mente');if(sel){focusOn(sel);if(MODE==='rede')netFocus(sel)}renderPane();break;
@@ -945,13 +986,15 @@ document.addEventListener('submit',e=>{
 function openModal(){$('#nArea').innerHTML=aopt(fArea||(sel&&proj(sel)?.area)||S.areas[0]?.id);$('#nStatus').innerHTML=opt(STATUS,'ativo');$('#nName').value='';$('#nDesc').value='';$('#modal').hidden=false;$('#nName').focus()}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
 document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){e.preventDefault();$('#cmd').hidden?cmdOpen():cmdClose();return}
+  if(!$('#cmd').hidden)return;
   if(e.target.id==='fName'&&e.key==='Enter'){e.preventDefault();e.target.blur();return}
   if(e.target.id==='capt'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();think();return}
   const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   if(e.key==='Escape'&&linking){stopLink();return}
   if(e.key==='Escape'){if(!$('#modal').hidden)$('#modal').hidden=true;else if(typing)document.activeElement.blur();else if(sel)select(null);app.classList.remove('showL','showR');return}
   if(typing)return;
-  if(e.key==='/'){e.preventDefault();go('proj');$('#q2').focus()}
+  if(e.key==='/'){e.preventDefault();cmdOpen()}
   if(e.key==='n'||e.key==='N'){e.preventDefault();openModal()}
 });
 document.addEventListener('focusout',()=>{if(ART&&pubT){clearTimeout(pubT);pubT=setTimeout(pub,900)}});
@@ -1226,6 +1269,57 @@ function setMode(m){const to=m==='rede'?'rede':'cerebro';if(to===MODE&&!morph)re
 $('#zmode').onclick=()=>{setMode(MODE==='rede'?'cerebro':'rede');if(!sel&&tab==='n')renderPane()};
 new ResizeObserver(()=>{if(MODE==='rede')netDraw()}).observe(stage);
 requestAnimationFrame(netLoop);
+
+/* foco */
+const fmtMin=m=>{m=Math.round(m);const hh=Math.floor(m/60),mm=m%60;return hh?`${hh}h${mm?' '+String(mm).padStart(2,'0')+'min':''}`:`${mm} min`};
+function focusMin(p,days){const lim=days?dnum(today())-days+1:-1e9;return(p.fs||[]).filter(s=>dnum(s.d)>=lim).reduce((a,s)=>a+s.m,0)}
+function fEl(){const f=S.focus;if(!f)return 0;return(f.pausedAt||Date.now())-f.start-(f.pauseTot||0)}
+function focusStart(pid,min){if(S.focus)focusEnd(true,true);S.focus={pid,start:Date.now(),dur:min,pauseTot:0,pausedAt:null};save();focusTick();
+  const o=$('#out');if(o&&SCR==='mente'){o.innerHTML=`<div class="toast">Foco de ${min} min em ${esc(proj(pid)?.name)} começou. Bom trabalho!</div>`;setTimeout(()=>{if(o.querySelector('.toast')&&!undoS&&!linking)o.innerHTML=''},3000)}}
+function focusPause(){const f=S.focus;if(!f)return;if(f.pausedAt){f.pauseTot+=Date.now()-f.pausedAt;f.pausedAt=null}else f.pausedAt=Date.now();save();focusTick()}
+function beep(){try{const ac=new (window.AudioContext||window.webkitAudioContext)();[0,.18,.36].forEach((t,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[660,880,990][i];g.gain.setValueAtTime(.0001,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.18,ac.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t+.3);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.32)})}catch(e){}}
+function focusEnd(log,quiet){const f=S.focus;if(!f)return;const p=proj(f.pid),m=Math.min(f.dur,Math.floor(fEl()/60000));S.focus=null;
+  if(log&&p&&m>=1){p.fs=[...(p.fs||[]),{d:today(),m}].slice(-300);touch(p);fire[p.id]=T;if(!quiet){beep();const o=$('#out');if(o)o.innerHTML=`<div class="toast">Sessão concluída: +${fmtMin(m)} em ${esc(p.name)}</div>`;setTimeout(()=>{if(o&&o.querySelector('.toast')&&!undoS)o.innerHTML=''},4000)}}
+  save();focusTick();refresh();if(sel)renderPane();else $('#hojeBody').innerHTML=paneOverview()}
+let fLastFire=0;
+function focusTick(){const f=S.focus,b=$('#focusBar');if(!f||!proj(f.pid)){b.hidden=true;document.title='Mente';if(f&&!proj(f.pid))S.focus=null;return}
+  const left=f.dur*60000-fEl();if(left<=0){focusEnd(true);return}
+  b.hidden=false;b.classList.toggle('paused',!!f.pausedAt);$('#fName2').textContent=proj(f.pid).name;const s=Math.ceil(left/1000),txt=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  $('#fTime').textContent=txt;$('#fPause').textContent=f.pausedAt?'Continuar':'Pausar';document.title=(f.pausedAt?'⏸ ':'')+txt+' · Mente';
+  if(!f.pausedAt&&performance.now()-fLastFire>1700){fLastFire=performance.now();fire[f.pid]=T}}
+setInterval(focusTick,1000);
+
+/* paleta */
+let cmdItems=[],cmdIdx=0;
+function cmdBase(){const C=[
+  ['Novo projeto','criar adicionar neurônio',()=>openModal()],
+  ['Despejar um pensamento','captura ideia anotar',()=>{go('mente');setTimeout(()=>$('#capt').focus(),50)}],
+  ['Ir para Mente','tela cérebro rede',()=>go('mente')],['Ir para Hoje','tela próximos passos',()=>go('hoje')],['Ir para Projetos','tela lista',()=>go('proj')],['Ir para Ajustes','tela configurações',()=>go('aj')],
+  [MODE==='rede'?'Ver como cérebro':'Ver como rede de ideias','visão trocar modo obsidian grafo',()=>{go('mente');setMode(MODE==='rede'?'cerebro':'rede')}],
+  ['Abrir a linha do tempo','passado histórico',()=>{go('mente');if($('#tl').hidden)$('#ztl').click()}],
+  ['Fazer o tour','ajuda tutorial como usar',()=>tourOpen()],
+  [DEMO?'Sair da mente de exemplo':'Ver mente de exemplo','demo exemplo',()=>{if(DEMO)exitDemo();else{go('mente');enterDemo()}}],
+  ['Baixar backup','exportar salvar dados json',()=>{go('aj');setTimeout(()=>$('#bDown')&&$('#bDown').click(),50)}]];
+  if(S.focus)C.unshift(['Concluir o foco atual','parar terminar timer',()=>focusEnd(true)]);
+  if(inside)C.unshift(['Sair de '+(proj(inside)?.name||'projeto'),'voltar',()=>setInside(null)]);
+  return C.map(([l,k,f])=>({l,k,f,kind:'cmd'}))}
+function cmdRender(){
+  const qq=norm($('#cmdq').value).trim(),ws=qq.split(/\s+/).filter(Boolean),hit=s=>ws.every(w=>norm(s).includes(w));
+  let L=cmdBase().filter(c=>!ws.length||hit(c.l+' '+c.k));
+  const ps=S.projects.filter(p=>!ws.length||hit(p.name+' '+area(p.area).name));
+  L=L.concat(ps.slice(0,ws.length?30:8).map(p=>({l:p.name,sub:area(p.area).name,col:area(p.area).color,f:()=>{select(p.id)},kind:'p'})));
+  if(ws.length){for(const p of ps.slice(0,3))L.push({l:'Focar 25 min em '+p.name,sub:'Modo foco',col:'#ffb547',f:()=>focusStart(p.id,25),kind:'f'});
+    for(const p of S.projects)p.tasks.forEach(t=>{if(!t.d&&hit(t.t))L.push({l:t.t,sub:'passo em '+p.name,col:area(p.area).color,f:()=>select(p.id),kind:'t'})})}
+  cmdItems=L.slice(0,60);cmdIdx=Math.min(cmdIdx,Math.max(0,cmdItems.length-1));
+  $('#cmdl').innerHTML=cmdItems.length?cmdItems.map((c,i)=>`<button class="ci${i===cmdIdx?' on':''}" data-ci="${i}" role="option"><i style="${c.col?'background:'+esc(c.col):''}"></i><span>${esc(c.l)}</span><small>${esc(c.sub||(c.kind==='cmd'?'Comando':''))}</small></button>`).join(''):'<div class="cnone">Nada encontrado. Tente outra palavra.</div>';
+  const on=$('#cmdl .ci.on');if(on)on.scrollIntoView({block:'nearest'})}
+function cmdOpen(){if(!$('#tour').hidden)return;$('#cmd').hidden=false;$('#cmdq').value='';cmdIdx=0;cmdRender();setTimeout(()=>$('#cmdq').focus(),10)}
+function cmdClose(){$('#cmd').hidden=true}
+function cmdRun(i){const c=cmdItems[i];cmdClose();if(c)c.f()}
+$('#cmdq').addEventListener('input',()=>{cmdIdx=0;cmdRender()});
+$('#cmdq').addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();cmdIdx=Math.min(cmdItems.length-1,cmdIdx+1);cmdRender()}else if(e.key==='ArrowUp'){e.preventDefault();cmdIdx=Math.max(0,cmdIdx-1);cmdRender()}else if(e.key==='Enter'){e.preventDefault();cmdRun(cmdIdx)}else if(e.key==='Escape'){e.preventDefault();cmdClose()}});
+$('#cmd').addEventListener('click',e=>{const b=e.target.closest('[data-ci]');if(b){cmdRun(+b.dataset.ci);return}if(e.target.id==='cmd')cmdClose()});
+$('#cmd').addEventListener('mousemove',e=>{const b=e.target.closest('[data-ci]');if(b&&+b.dataset.ci!==cmdIdx){cmdIdx=+b.dataset.ci;for(const x of document.querySelectorAll('#cmdl .ci'))x.classList.toggle('on',+x.dataset.ci===cmdIdx)}});
 
 /* tour */
 let TI=0,tourDemo=false,tourPrev=null;
