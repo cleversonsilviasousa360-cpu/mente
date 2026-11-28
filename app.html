@@ -1132,7 +1132,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.al!==undefined){S.areas[+t.dataset.al].lobe=t.value;refresh();save();return}
   if(t.dataset.an!==undefined||t.dataset.ac!==undefined){save()}
 });
-function doImport(txt){try{const x=JSON.parse(txt);if(!Array.isArray(x.projects)||!Array.isArray(x.areas))throw 0;S=Object.assign({v:1},x);S.settings=Object.assign({},DEF,x.settings||{});S.projects.forEach(p=>{if(!p.born)p.born=p.upd||today()});sel=null;if(R)uB.uTint.value.set(PAL[S.settings.palette]?.[1]||'#3ea6ff');makeBrain();refresh(true);renderPane();save();return true}catch(e){const m=$('#impm');if(m)m.textContent='Esse arquivo não é um backup válido da Mente.';return false}}
+function doImport(txt){try{const x=JSON.parse(txt);if(!Array.isArray(x.projects)||!Array.isArray(x.areas))throw 0;S=Object.assign({v:1},x);S.settings=Object.assign({},DEF,x.settings||{});S.settings.net=Object.assign({},NETDEF,S.settings.net||{});S.projects.forEach(p=>{if(!p.born)p.born=p.upd||today()});sel=null;if(R)uB.uTint.value.set(PAL[S.settings.palette]?.[1]||'#3ea6ff');makeBrain();refresh(true);renderPane();save();return true}catch(e){const m=$('#impm');if(m)m.textContent='Esse arquivo não é um backup válido da Mente.';return false}}
 document.addEventListener('change',e=>{if(e.target.id==='impf'&&e.target.files[0]){e.target.files[0].text().then(doImport)}});
 document.addEventListener('submit',e=>{
   e.preventDefault();
