@@ -158,6 +158,9 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 .cbar{display:flex;align-items:flex-end;gap:6px;padding:6px;border-radius:14px;border:1px solid #24345a;background:rgba(8,12,23,.92);backdrop-filter:blur(8px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .cbar:focus-within{border-color:#3a5a92}
 .cbar textarea{flex:1;border:0;background:none;resize:none;padding:9px 8px;font-size:16px;line-height:1.4;max-height:120px;outline:none}
+.cbar textarea{scrollbar-width:none;min-width:0}
+.cbar textarea::-webkit-scrollbar{display:none}
+@media(min-width:1001px) and (max-width:1320px){#cap{width:calc(100% - 90px);left:16px;transform:none}.go span{display:none}.go{width:40px;padding:0;justify-content:center}}
 .mic{width:40px;height:40px;border-radius:10px;border:1px solid var(--ln);background:var(--p2);display:grid;place-items:center;color:var(--mu);flex:none}
 .mic[hidden]{display:none}
 .mic.on{color:#fff;background:#3a1020;border-color:var(--bad);animation:mp 1.2s infinite}
