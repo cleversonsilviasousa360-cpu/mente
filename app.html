@@ -283,6 +283,23 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 #app.vit #nav,#app.vit #legend,#app.vit #cap,#app.vit #zoom,#app.vit #demoBar,#app.vit #empty,#app.vit #netui,#app.vit #labels,#app.vit .scr,#app.vit #right{display:none!important}
 #app.vit #stage{pointer-events:none}
 /* layout v2: telas */
+.it.sub{margin-left:calc(var(--d,1)*14px);width:calc(100% - var(--d,1)*14px);border-left:2px solid var(--ln);border-radius:0 9px 9px 0}
+.crumb{font-size:13px;color:var(--mu);margin:8px 0 -2px}
+.crumb button{border:0;background:none;color:var(--hi);padding:0;font-size:13px}
+.hint0{font-size:13px;color:var(--mu);margin:0 0 6px}
+.refs{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.refs li{display:flex;align-items:center;gap:6px;border:1px solid var(--ln);background:var(--p2);border-radius:10px;padding:4px 4px 4px 12px}
+.refs a{flex:1;min-width:0;text-decoration:none;color:var(--ink);display:grid}
+.refs a b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.refs a small{font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.refs a:hover b{color:var(--hi)}
+.refadd{flex-wrap:wrap}.refadd #nru{flex:1 1 100%}
+#inBar{position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:8px;padding:5px 5px 5px 14px;border-radius:20px;background:rgba(95,208,255,.12);border:1px solid rgba(95,208,255,.45);color:#cfefff;font-size:13px;white-space:nowrap;max-width:calc(100% - 24px)}
+#inBar[hidden]{display:none}
+#inBar b{overflow:hidden;text-overflow:ellipsis}
+#inBar button{border:0;border-radius:14px;background:var(--hi);color:#03121d;font-weight:600;padding:4px 12px}
+#demoBar:not([hidden])~#inBar{top:98px}
+@media(max-width:600px){#inBar{top:98px}#demoBar:not([hidden])~#inBar{top:140px}}
 .about{display:grid;gap:4px;padding:16px;border:1px solid var(--ln);border-radius:14px;background:var(--p1);font-size:14px;color:var(--mu)}
 .about b{font:600 18px Sora,Inter,sans-serif;color:var(--ink)}
 .about strong{font-weight:600;background:linear-gradient(90deg,#5fd0ff,#c3b5ff 55%,#ffb547);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -360,6 +377,7 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
     <canvas id="net"></canvas>
     <div id="empty" hidden><h2>Sua mente está vazia</h2><p>Crie seu primeiro projeto ou veja como fica uma mente cheia.</p><div class="add" style="justify-content:center;flex-wrap:wrap"><button class="go" id="eFirst">Criar primeiro projeto</button><button class="btn" id="eEx">Ver exemplo</button><button class="btn" id="eTour">Fazer o tour</button></div></div>
     <div id="demoBar" hidden>Mente de exemplo. Nada aqui é salvo.<button type="button" id="bDemoX">Sair</button></div>
+    <div id="inBar" hidden>Dentro de&nbsp;<b id="inName"></b><button type="button" id="inX">Sair</button></div>
     <div id="netui"><button class="chip" id="netBtn" aria-expanded="false">Ajustar rede</button><div id="netPanel" hidden></div></div>
     <div id="labels"></div>
     <div id="legend"></div>
@@ -419,7 +437,10 @@ let viewDay=null;const nowDay=()=>viewDay??dnum(today());
 const age=p=>Math.max(0,nowDay()-dnum(p.upd));
 const fresh=p=>S.settings.memory?Math.max(.12,Math.exp(-age(p)/(+S.settings.half||14))):1;
 const ago=n=>n<=0?'hoje':n===1?'ontem':'há '+n+' dias';
-const matches=p=>(viewDay==null||dnum(p.born||p.upd)<=viewDay)&&(!fArea||p.area===fArea)&&(!q||(p.name+' '+p.desc+' '+p.notes+' '+p.tasks.map(t=>t.t).join(' ')).toLowerCase().includes(q));
+let inside=null,insideSet=null;
+const kids=id=>S.projects.filter(p=>p.parent===id);
+const descSet=id=>{const s=new Set([id]);let ch=true;while(ch){ch=false;for(const p of S.projects)if(p.parent&&s.has(p.parent)&&!s.has(p.id)){s.add(p.id);ch=true}}return s};
+const matches=p=>(!insideSet||insideSet.has(p.id))&&(viewDay==null||dnum(p.born||p.upd)<=viewDay)&&(!fArea||p.area===fArea)&&(!q||(p.name+' '+p.desc+' '+p.notes+' '+p.tasks.map(t=>t.t).join(' ')+' '+(p.refs||[]).map(r=>r.t+' '+r.u).join(' ')).toLowerCase().includes(q));
 
 /* ---------- 3D ---------- */
 const stage=$('#stage'),cv=$('#cv');
@@ -490,6 +511,7 @@ function makeBrain(){
 function layout(){
   NP={};const pts=[];
   for(const p of S.projects){
+    if(p.parent&&proj(p.parent))continue;
     const a=area(p.area),lobe=LOBES[a.lobe]?LOBES[a.lobe][1]:LOBES.frontal[1],r=rng(hash(p.id));
     let x,y=lobe[1]+(r()-.5)*.4,z=lobe[2]+(r()-.5)*.44;
     if(a.lobe==='temporal')x=(r()<.5?-1:1)*(.6+r()*.22);else if(a.lobe==='cerebelo')x=(r()-.5)*.7;else x=(r()*2-1)*.55;
@@ -500,6 +522,10 @@ function layout(){
     if(d<.42){const push=b.clone().sub(a).normalize().multiplyScalar((.42-d)/2+.001);if(!push.lengthSq())push.set(.01,0,0);a.sub(push);b.add(push)}
   }
   for(const o of pts){const v=o.v;if(o.cb){v.y=Math.min(Math.max(v.y,-.7),-.35);v.z=Math.min(v.z,-.5)}else{const e=(v.x/.98)**2+((v.y-.05)/.84)**2+(v.z/1.12)**2;if(e>.72)v.multiplyScalar(Math.sqrt(.72/e))}NP[o.id]=v}
+  for(let pass=0;pass<6;pass++)for(const p of S.projects){if(NP[p.id]||!p.parent)continue;const pv=NP[p.parent];if(!pv)continue;
+    const sib=kids(p.parent),i=sib.indexOf(p),r=rng(hash(p.id+'c')),an=i*2.39+r()*.5,rad=.15+.03*(i%3);
+    const v=pv.clone().add(new THREE.Vector3(Math.cos(an)*rad,Math.sin(an)*rad*.8,Math.sin(an*1.3)*rad*.6));const e=(v.x/.98)**2+((v.y-.05)/.84)**2+(v.z/1.12)**2;if(e>.8)v.multiplyScalar(Math.sqrt(.8/e));NP[p.id]=v}
+  for(const p of S.projects)if(!NP[p.id])NP[p.id]=new THREE.Vector3(0,.3,0);
 }
 function bez(a,b,lift){const m=a.clone().add(b).multiplyScalar(.5);const out=m.clone().multiplyScalar(lift).add(new THREE.Vector3(0,.12,0));const c=new THREE.QuadraticBezierCurve3(a,out,b);return c.getPoints(24)}
 function buildGraph(){
@@ -526,6 +552,8 @@ function buildGraph(){
   }
   const seg=(pts,c1,c2,k)=>{for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],f1=i/(pts.length-1),f2=(i+1)/(pts.length-1);LP.push(a.x,a.y,a.z,b.x,b.y,b.z);const m1=c1.clone().lerp(c2,f1),m2=c1.clone().lerp(c2,f2);LC.push(m1.r*k,m1.g*k,m1.b*k,m2.r*k,m2.g*k,m2.b*k)}};
   const done=new Set();
+  for(const p of S.projects){if(!p.parent||!proj(p.parent))continue;const o=proj(p.parent),key=[p.id,o.id].sort().join('|');if(done.has(key))continue;done.add(key);
+    const pts=bez(NP[o.id],NP[p.id],1.02),on=vis(p)&&vis(o);seg(pts,col(area(o.area).color),col(area(p.area).color),on?.75:.08);curves.push(pts);if(on)pulses.push({c:curves.length-1,t:Math.random(),s:.25})}
   for(const p of S.projects)for(const lid of linkIds(p)){
     const o=proj(lid);if(!o)continue;const key=[p.id,o.id].sort().join('|');if(done.has(key))continue;done.add(key);
     const pts=bez(NP[p.id],NP[o.id],1.3),on=vis(p)&&vis(o),hl=sel&&(sel===p.id||sel===o.id);
@@ -626,7 +654,7 @@ function loop(now){
 }
 /* pointer */
 let drag=false,downAt=null,ptrs=new Map(),pinch0=0;
-stage.addEventListener('pointerdown',e=>{if(MODE==='rede')return;pickR=e.pointerType==='touch'?38:26;if(e.target.closest('#legend,#zoom,#cap,#demoBar,#netui,#empty'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});downAt={x:e.clientX,y:e.clientY,moved:0};if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
+stage.addEventListener('pointerdown',e=>{if(MODE==='rede')return;pickR=e.pointerType==='touch'?38:26;if(e.target.closest('#legend,#zoom,#cap,#demoBar,#netui,#empty,#inBar'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});downAt={x:e.clientX,y:e.clientY,moved:0};if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
 stage.addEventListener('pointermove',e=>{
   if(MODE==='rede')return;const r=stage.getBoundingClientRect();
   if(ptrs.has(e.pointerId)&&V){
@@ -650,8 +678,10 @@ let SCR='mente';app.dataset.scr='mente';
 const dOffX=()=>(!mob()&&app.classList.contains('showR')&&SCR==='mente')?-Math.min(400,innerWidth)*.5:0;
 function renderList(){
   $('#list').innerHTML=S.areas.map(a=>{
-    const ps=S.projects.filter(p=>p.area===a.id&&matches(p));
-    return `<div class="grp"><div class="gh"><i style="background:${esc(a.color)}"></i>${esc(a.name)}<span>${ps.length}</span></div>${ps.length?ps.map(p=>`<button class="it${sel===p.id?' on':''}${fresh(p)<.4?' old':''}" data-go="${esc(p.id)}"><b>${esc(p.name)}</b><small><span style="color:${STATUS[p.status]?.[1]}">${esc(STATUS[p.status]?.[0]||'')}</span>${age(p)>=3?`<em> · ${age(p)}d</em>`:''}</small><span class="mini"><u style="width:${+p.progress||0}%;background:${esc(a.color)}"></u></span></button>`).join(''):`<div class="empty">${q||fArea?'Nada aqui na busca':'Nenhum neurônio ainda'}</div>`}</div>`;
+    const ps0=S.projects.filter(p=>p.area===a.id&&matches(p)),ps=[],seenL=new Set();
+    const put=(p,d)=>{if(seenL.has(p.id))return;seenL.add(p.id);p._d=d;ps.push(p);for(const c of ps0)if(c.parent===p.id)put(c,d+1)};
+    for(const p of ps0)if(!p.parent||!ps0.some(x=>x.id===p.parent))put(p,0);for(const p of ps0)put(p,0);
+    return `<div class="grp"><div class="gh"><i style="background:${esc(a.color)}"></i>${esc(a.name)}<span>${ps.length}</span></div>${ps.length?ps.map(p=>`<button class="it${sel===p.id?' on':''}${fresh(p)<.4?' old':''}${p._d?' sub':''}" style="${p._d?'--d:'+Math.min(p._d,3):''}" data-go="${esc(p.id)}"><b>${esc(p.name)}</b><small><span style="color:${STATUS[p.status]?.[1]}">${esc(STATUS[p.status]?.[0]||'')}</span>${age(p)>=3?`<em> · ${age(p)}d</em>`:''}</small><span class="mini"><u style="width:${+p.progress||0}%;background:${esc(a.color)}"></u></span></button>`).join(''):`<div class="empty">${q||fArea?'Nada aqui na busca':'Nenhum neurônio ainda'}</div>`}</div>`;
   }).join('');
 }
 function renderLegend(){$('#legend').innerHTML=S.areas.map(a=>`<button class="chip${fArea===a.id?' on':fArea?' off':''}" data-fa="${esc(a.id)}" style="${fArea===a.id?'color:'+esc(a.color):''}"><i style="background:${esc(a.color)}"></i><span style="color:var(--ink)">${esc(a.name)}</span></button>`).join('')}
@@ -698,6 +728,9 @@ function makeDemo(){
     const p={id:'demo-'+a+'-'+j,name,area:a,status:st,progress:st==='concluido'?100:st==='ideia'?0:Math.round(r()*9)*10,desc:'',tasks,links:[],notes:'',upd:dayStr(age),born:dayStr(age+10+Math.floor(r()*60))};
     projects.push(p);byName[name]=p});
   for(const[x,y]of DEMO_L){const a=byName[x],b=byName[y];if(a&&b){a.links.push(b.id);b.links.push(a.id)}}
+  const tcc=byName['TCC'];if(tcc){[['Capítulo 1: Introdução',['Escrever o rascunho'],true],['Capítulo 2: Revisão',['Ler 5 artigos','Fichar as citações'],false],['Capítulo 3: Método',['Definir a amostra'],false]].forEach(([name,ts,dn],i)=>projects.push({id:'demo-tcc-'+i,name,area:tcc.area,status:dn?'concluido':'ativo',progress:dn?100:20*i,desc:'',tasks:ts.map(t=>({t,d:dn})),links:[],notes:'',upd:dayStr(2+i*3),born:dayStr(30),parent:tcc.id}));
+    tcc.refs=[{u:'https://drive.google.com/',t:'Pasta do TCC no Drive'},{u:'https://scholar.google.com/',t:'Google Acadêmico'}]}
+  const rel=byName['Relatório mensal'];if(rel)rel.refs=[{u:'https://onedrive.live.com/',t:'Planilha de vendas (OneDrive)'}];
   return{v:1,stamp:0,areas,projects};
 }
 let DEMO=null;
@@ -730,9 +763,12 @@ function paneOverview(){
 }
 function wikiIds(p){const out=[];const txt=(p.notes||'')+' '+(p.desc||'');for(const m of txt.matchAll(/\[\[([^\]]+)\]\]/g)){const n=norm(m[1]).trim();const o=S.projects.find(x=>x.id!==p.id&&norm(x.name).trim()===n);if(o)out.push(o.id)}return out}
 function linkIds(p){return[...new Set([...(p.links||[]).filter(l=>proj(l)),...wikiIds(p)])]}
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
+function setInside(id){inside=id&&proj(id)?id:null;insideSet=inside?descSet(inside):null;$('#inBar').hidden=!inside;if(inside)$('#inName').textContent=proj(inside).name;fArea=null;nFitted=false;refresh(true);if(MODE==='rede')netBurst();else unfocus()}
 function paneDetail(p){
   const a=area(p.area),dn=p.tasks.filter(t=>t.d).length,others=S.projects.filter(o=>o.id!==p.id&&!(p.links||[]).includes(o.id));
   return `<div class="hd"><span class="gh" style="padding:0"><i style="background:${esc(a.color)}"></i></span><select id="fArea" aria-label="Área">${aopt(p.area)}</select><span class="sp"></span>${SCR!=='mente'?'<button class="btn" id="bSee">Ver na mente</button>':''}</div>
+  ${p.parent&&proj(p.parent)?`<div class="crumb">Parte de <button data-go="${esc(p.parent)}">${esc(proj(p.parent).name)}</button></div>`:''}
   <textarea class="ti" id="fName" rows="1" aria-label="Nome" maxlength="80">${esc(p.name)}</textarea>
   <div class="two"><label>Status<select id="fStatus">${opt(STATUS,p.status)}</select></label><label>Região<select disabled><option>${esc(LOBES[a.lobe]?.[0]||'')}</option></select></label></div>
   <div class="pr"><input type="range" id="fProg" min="0" max="100" step="5" value="${+p.progress||0}" aria-label="Progresso"><b id="pv">${+p.progress||0}%</b></div>
@@ -740,6 +776,13 @@ function paneDetail(p){
   <h3>Próximos passos <span>${dn}/${p.tasks.length}</span></h3>
   <ul class="tasks">${p.tasks.map((t,i)=>`<li class="${t.d?'done':''}"><input type="checkbox" data-tk="${i}"${t.d?' checked':''} aria-label="Concluído"><input class="tt" data-tt="${i}" value="${esc(t.t)}" aria-label="Passo"><button class="del" data-dt="${i}" aria-label="Remover passo">×</button></li>`).join('')}</ul>
   <form class="add" id="fTask"><input class="f" id="nt" placeholder="Novo passo" autocomplete="off"><button class="btn">Adicionar</button></form>
+  <h3>Subprojetos <span>${kids(p.id).length||''}</span></h3>
+  ${kids(p.id).length?`<div class="chips">${kids(p.id).map(c=>`<span class="lk"><button data-go="${esc(c.id)}">${esc(c.name)}</button><em>${c.tasks.filter(t=>!t.d).length} passos&nbsp;</em></span>`).join('')}</div><button class="btn lkbtn" id="bInside">Entrar neste projeto</button>`:'<p class="hint0">Quebre um projeto grande em partes menores, cada uma com seus passos.</p>'}
+  <form class="add" id="fSub"><input class="f" id="nsub" placeholder="Novo subprojeto" autocomplete="off" maxlength="80"><button class="btn">Criar</button></form>
+  <label class="nt" style="margin-top:6px">Faz parte de<select id="fParent" style="max-width:60%"><option value="">Nenhum (projeto principal)</option>${(()=>{const ds=descSet(p.id);return S.projects.filter(o=>!ds.has(o.id)).map(o=>`<option value="${esc(o.id)}"${p.parent===o.id?' selected':''}>${esc(o.name)}</option>`).join('')})()}</select></label>
+  <h3>Links e anexos <span>${(p.refs||[]).length||''}</span></h3>
+  ${(p.refs||[]).length?`<ul class="refs">${p.refs.map((r,i)=>`<li><a href="${esc(r.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(r.t||host(r.u))}</b><small>${esc(host(r.u))}</small></a><button class="del" data-dr="${i}" aria-label="Remover link">×</button></li>`).join('')}</ul>`:'<p class="hint0">Guarde o link de arquivos no Drive ou OneDrive, sites e referências do projeto.</p>'}
+  <form class="add refadd" id="fRef"><input class="f" id="nru" type="text" inputmode="url" placeholder="Cole um link (https://…)" autocomplete="off"><input class="f" id="nrt" placeholder="Nome (opcional)" autocomplete="off" maxlength="80"><button class="btn">Guardar</button></form>
   <h3>Sinapses</h3><div class="chips">${(p.links||[]).map(l=>proj(l)).filter(Boolean).map(o=>`<span class="lk" style="border-color:${esc(area(o.area).color)}55"><button data-go="${esc(o.id)}">${esc(o.name)}</button><button class="del" data-ul="${esc(o.id)}" aria-label="Desligar">×</button></span>`).join('')||'<span class="empty" style="padding:0">Sem ligações diretas</span>'}</div>
   ${(()=>{const own=new Set([...(p.links||[]),...wikiIds(p)]),wk=wikiIds(p).filter(l=>!(p.links||[]).includes(l)),bk=S.projects.filter(o=>o.id!==p.id&&!own.has(o.id)&&linkIds(o).includes(p.id));
     return (wk.length||bk.length)?`<div class="chips" style="margin-top:6px">${wk.map(l=>proj(l)).map(o=>`<span class="lk wk"><button data-go="${esc(o.id)}">${esc(o.name)}</button><em>[[ ]]&nbsp;</em></span>`).join('')}${bk.map(o=>`<span class="lk wk"><button data-go="${esc(o.id)}">${esc(o.name)}</button><em>menciona este&nbsp;</em></span>`).join('')}</div>`:''})()}
@@ -801,6 +844,7 @@ document.addEventListener('click',e=>{
   const p=sel&&proj(sel);
   if(t.dataset.t){tab=t.dataset.t;renderPane();return}
   if(t.dataset.ul!==undefined&&p){p.links=p.links.filter(l=>l!==t.dataset.ul);const o=proj(t.dataset.ul);if(o)o.links=(o.links||[]).filter(l=>l!==p.id);touch(p);refresh();renderPane();save();return}
+  if(t.dataset.dr!==undefined&&p){p.refs.splice(+t.dataset.dr,1);touch(p);renderPane();save();return}
   if(t.dataset.dt!==undefined&&p){p.tasks.splice(+t.dataset.dt,1);touch(p);refresh(true);renderPane();save();return}
   if(t.dataset.pal){S.settings.palette=t.dataset.pal;if(R)uB.uTint.value.set(PAL[t.dataset.pal][1]);renderPane();save();return}
   if(t.dataset.mode){setMode(t.dataset.mode);renderPane();return}
@@ -810,6 +854,8 @@ document.addEventListener('click',e=>{
     case 'bL':app.classList.toggle('showL');app.classList.remove('showR');break;
     case 'bR':app.classList.toggle('showR');app.classList.remove('showL');break;
     case 'bX':select(null);break;
+    case 'bInside':{const id=sel;select(null);go('mente');setInside(id);break}
+    case 'inX':setInside(null);break;
     case 'bSee':go('mente');if(sel){focusOn(sel);if(MODE==='rede')netFocus(sel)}renderPane();break;
     case 'navNew':case 'bNew2':case 'eFirst':openModal();break;
     case 'eEx':go('mente');enterDemo();break;
@@ -833,7 +879,7 @@ document.addEventListener('click',e=>{
     case 'bWipe':if(!t.classList.contains('arm')){t.classList.add('arm');t.textContent='Clique de novo para apagar tudo'}else{S.projects=[];sel=null;unfocus();refresh(true);renderPane();save()}break;
     case 'pDis':pending=null;out.innerHTML='';break;
     case 'pUndo':undo();break;
-    case 'bDel':if(!armDel){armDel=true;t.classList.add('arm');t.textContent='Clique de novo para apagar';}else{S.projects=S.projects.filter(x=>x.id!==sel);S.projects.forEach(x=>x.links=(x.links||[]).filter(l=>l!==sel));sel=null;unfocus();refresh(true);renderPane();save()}break;
+    case 'bDel':if(!armDel){armDel=true;t.classList.add('arm');t.textContent='Clique de novo para apagar';}else{S.projects.forEach(x=>{if(x.parent===sel)x.parent=null});if(inside===sel)setInside(null);S.projects=S.projects.filter(x=>x.id!==sel);S.projects.forEach(x=>x.links=(x.links||[]).filter(l=>l!==sel));sel=null;unfocus();refresh(true);renderPane();save()}break;
     case 'bAddA':{const used=S.areas.map(a=>a.lobe),lb=Object.keys(LOBES).find(k=>!used.includes(k))||'cerebelo';S.areas.push({id:'a'+Date.now().toString(36),name:'Nova área',lobe:lb,color:'#7aa2ff'});refresh();renderPane();save();break}
     case 'bCopy':navigator.clipboard?.writeText(JSON.stringify(S,null,1)).then(()=>{t.textContent='Copiado'},()=>{t.textContent='Não deu para copiar'});break;
     case 'bImp':{try{const x=JSON.parse(($('#imp')||{}).value);if(!Array.isArray(x.projects)||!Array.isArray(x.areas))throw 0;S=Object.assign({v:1},x);S.settings=Object.assign({},DEF,x.settings||{});sel=null;if(R)uB.uTint.value.set(PAL[S.settings.palette]?.[1]||'#3ea6ff');makeBrain();refresh(true);renderPane();save()}catch(err){$('#impm').textContent='JSON inválido'}break}
@@ -869,6 +915,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.half!==undefined){S.settings.half=+t.value;refresh();save();return}
   if(p){
     if(t.id==='fArea'){p.area=t.value;touch(p);refresh();renderPane();if(sel)focusOn(sel);save();return}
+    if(t.id==='fParent'){p.parent=t.value||null;touch(p);if(inside)insideSet=descSet(inside);refresh(true);renderPane();save();return}
     if(t.id==='fStatus'){p.status=t.value;touch(p);refresh();save();return}
     if(t.dataset.tk!==undefined){p.tasks[+t.dataset.tk].d=t.checked;touch(p);t.closest('li').classList.toggle('done',t.checked);refresh(true);save();return}
     if(t.id==='nl'&&t.value){const o=proj(t.value);p.links=[...(p.links||[]),o.id];o.links=[...new Set([...(o.links||[]),p.id])];touch(p);refresh();renderPane();save();return}
@@ -885,6 +932,9 @@ document.addEventListener('change',e=>{if(e.target.id==='impf'&&e.target.files[0
 document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='fCap'){think();return}
+  if(e.target.id==='fSub'){const p=proj(sel),v=$('#nsub').value.trim();if(!p||!v)return;const c={id:'p'+Date.now().toString(36),name:v,area:p.area,status:'ativo',progress:0,desc:'',tasks:[],links:[],notes:'',upd:today(),born:today(),parent:p.id};S.projects.push(c);fire[c.id]=T;touch(p);if(inside)insideSet=descSet(inside);refresh(true);renderPane();save();$('#nsub').focus();return}
+  if(e.target.id==='fRef'){const p=proj(sel);let u=$('#nru').value.trim();if(!p||!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);if(!/^https?:$/.test(x.protocol))throw 0}catch(err){$('#nru').setCustomValidity('Link inválido');$('#nru').reportValidity();$('#nru').setCustomValidity('');return}
+    p.refs=[...(p.refs||[]),{u,t:$('#nrt').value.trim()}];touch(p);renderPane();save();return}
   if(e.target.id==='fTask'){const p=proj(sel),v=$('#nt').value.trim();if(!p||!v)return;p.tasks.push({t:v,d:false});touch(p);refresh(true);renderPane();$('#nt').focus();save()}
   if(e.target.id==='fNew'){
     const name=$('#nName').value.trim();if(!name)return;
@@ -1045,7 +1095,8 @@ function buildNet(){
     if(st.areas&&nIdx['a:'+p.area]!=null)L.push(['a:'+p.area,'p:'+p.id,'a']);
     if(st.tasks)p.tasks.forEach((t,i)=>{if(t.d&&!st.done)return;const id='t:'+p.id+':'+i;add({id,kind:'t',p,t,label:t.t,col:colorOf(p)});L.push(['p:'+p.id,id,'t'])});
   }
-  const seen=new Set();for(const p of vis)for(const l of linkIds(p)){if(nIdx['p:'+l]==null)continue;const k=[p.id,l].sort().join('|');if(seen.has(k))continue;seen.add(k);L.push(['p:'+p.id,'p:'+l,'p'])}
+  const seen=new Set();for(const p of vis)if(p.parent&&nIdx['p:'+p.parent]!=null){seen.add([p.id,p.parent].sort().join('|'));L.push(['p:'+p.parent,'p:'+p.id,'c'])}
+  for(const p of vis)for(const l of linkIds(p)){if(nIdx['p:'+l]==null)continue;const k=[p.id,l].sort().join('|');if(seen.has(k))continue;seen.add(k);L.push(['p:'+p.id,'p:'+l,'p'])}
   NL=L.map(([a,b,k])=>({s:NN[nIdx[a]],t:NN[nIdx[b]],k,ph:Math.random()}));
   for(const n of NN)n.deg=0;for(const l of NL){l.s.deg++;l.t.deg++}
   if(!st.orphans){NN=NN.filter(n=>n.deg>0);nIdx={};NN.forEach((n,i)=>nIdx[n.id]=i)}
@@ -1059,7 +1110,7 @@ function netTick(){
   const st=S.settings.net,a=nAlpha,n=NN.length,rep=260*st.repel,cen=.006*st.center;
   for(let i=0;i<n;i++){const A=NN[i];for(let j=i+1;j<n;j++){const B=NN[j];let dx=B.x-A.x,dy=B.y-A.y,d2=dx*dx+dy*dy;if(d2>160000)continue;if(d2<1){dx=Math.random()-.5;dy=Math.random()-.5;d2=1}
     const f=rep*a/d2*((A.kind==='t'||B.kind==='t')?.4:1);A.vx-=dx*f;A.vy-=dy*f;B.vx+=dx*f;B.vy+=dy*f}}
-  for(const l of NL){const A=l.s,B=l.t,dx=B.x-A.x,dy=B.y-A.y,d=Math.sqrt(dx*dx+dy*dy)||1,Ld=(l.k==='t'?26:l.k==='a'?75:95)*st.linkD,k=(l.k==='t'?.12:.05)*st.linkF,f=(d-Ld)/d*k*a;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f}
+  for(const l of NL){const A=l.s,B=l.t,dx=B.x-A.x,dy=B.y-A.y,d=Math.sqrt(dx*dx+dy*dy)||1,Ld=(l.k==='t'?26:l.k==='c'?48:l.k==='a'?75:95)*st.linkD,k=(l.k==='t'?.12:l.k==='c'?.09:.05)*st.linkF,f=(d-Ld)/d*k*a;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f}
   for(const N of NN){N.vx-=N.x*cen*a;N.vy-=N.y*cen*a;if(N.fx!=null){N.x=N.fx;N.y=N.fy;N.vx=N.vy=0}else{N.vx*=.6;N.vy*=.6;N.x+=N.vx;N.y+=N.vy}}
 }
 function netFit(now){if(!NN.length)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const n of NN){x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y)}
@@ -1083,8 +1134,8 @@ function netDraw(){
   const hot=nHot||(sel&&nIdx['p:'+sel]!=null?'p:'+sel:null),hs=new Set();
   if(hot){hs.add(hot);for(const l of NL){if(l.s.id===hot)hs.add(l.t.id);if(l.t.id===hot)hs.add(l.s.id)}}
   const lw=Math.max(.6,st.width)/NV.k;ctx.lineWidth=lw;
-  for(const l of NL){if(hot&&(l.s.id===hot||l.t.id===hot))continue;const a=hot?.05:l.k==='p'?.4:l.k==='a'?.2:.26;
-    if(l.k==='p'&&!hot){const g=ctx.createLinearGradient(l.s.x,l.s.y,l.t.x,l.t.y);g.addColorStop(0,rgba(l.s.col,a));g.addColorStop(1,rgba(l.t.col,a));ctx.strokeStyle=g}else ctx.strokeStyle=rgba(l.s.kind==='a'?l.s.col:l.t.col,a);
+  for(const l of NL){if(hot&&(l.s.id===hot||l.t.id===hot))continue;const a=hot?.05:l.k==='p'||l.k==='c'?.42:l.k==='a'?.2:.26;
+    if((l.k==='p'||l.k==='c')&&!hot){const g=ctx.createLinearGradient(l.s.x,l.s.y,l.t.x,l.t.y);g.addColorStop(0,rgba(l.s.col,a));g.addColorStop(1,rgba(l.t.col,a));ctx.strokeStyle=g}else ctx.strokeStyle=rgba(l.s.kind==='a'?l.s.col:l.t.col,a);
     ctx.beginPath();ctx.moveTo(l.s.x,l.s.y);ctx.lineTo(l.t.x,l.t.y);ctx.stroke()}
   if(hot){ctx.lineWidth=lw*1.7;for(const l of NL){if(l.s.id!==hot&&l.t.id!==hot)continue;ctx.strokeStyle=rgba((l.s.id===hot?l.s:l.t).col,.85);ctx.beginPath();ctx.moveTo(l.s.x,l.s.y);ctx.lineTo(l.t.x,l.t.y);ctx.stroke()}}
   if(st.anim&&!reduce){const tt=performance.now()/1000;for(const l of NL){if(l.k!=='p')continue;const f=(tt*.35+l.ph)%1,x=l.s.x+(l.t.x-l.s.x)*f,y=l.s.y+(l.t.y-l.s.y)*f;ctx.fillStyle='rgba(255,220,170,'+(Math.sin(Math.PI*f)*.9)+')';ctx.beginPath();ctx.arc(x,y,2.2/NV.k+.6,0,6.283);ctx.fill()}}
