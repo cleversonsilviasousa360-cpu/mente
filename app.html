@@ -283,6 +283,12 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 #app.vit #nav,#app.vit #legend,#app.vit #cap,#app.vit #zoom,#app.vit #demoBar,#app.vit #empty,#app.vit #netui,#app.vit #labels,#app.vit .scr,#app.vit #right{display:none!important}
 #app.vit #stage{pointer-events:none}
 /* layout v2: telas */
+.aibox{display:grid;gap:8px;padding:14px;border:1px solid var(--ln);border-radius:14px;background:var(--p1);font-size:14px;color:var(--mu)}
+.aibox b{color:var(--ink);font-weight:600}
+.aibar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden}
+.aibar u{display:block;height:100%;background:linear-gradient(90deg,var(--hi),var(--ac));transition:width .3s}
+.aitag{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#bfeaff}
+.aitag i{width:7px;height:7px;border-radius:50%;background:#5be3a0}
 .fb{display:grid;gap:8px}
 .fb .seg button{height:32px;padding:0 12px;font-size:13px}
 #focusBar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:24px;background:rgba(10,16,30,.94);border:1px solid rgba(255,181,71,.55);box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 24px rgba(255,181,71,.15);font-size:14px;white-space:nowrap;max-width:calc(100vw - 16px)}
@@ -846,6 +852,7 @@ function paneSettings(){
   <div class="add" style="flex-wrap:wrap"><button class="btn" id="bEx2">Ver mente de exemplo</button><button class="btn" id="bDown">Baixar backup</button><label class="btn" style="cursor:pointer">Restaurar backup<input type="file" id="impf" accept=".json,application/json" hidden></label><button class="btn" id="bCopy">Copiar JSON</button></div>
   <span id="impm" class="note" style="display:block"></span>
   <button class="danger" id="bWipe">Apagar tudo e começar do zero</button>
+  <h3>IA no seu aparelho <span style="color:var(--ac)">experimental</span></h3><div class="aibox" id="aiBox">${aiBoxHTML()}</div>
   <h3 id="fbH">Sugestões e erros</h3><div class="fb">
     <p class="hint0">Achou um erro ou teve uma ideia? Conte aqui. A mensagem vira um pedido no GitHub do projeto (precisa de uma conta GitHub gratuita).</p>
     <div class="seg" id="fbType"><button class="on" data-fbt="Sugestão">Sugestão</button><button data-fbt="Erro">Erro</button><button data-fbt="Elogio">Elogio</button></div>
@@ -1015,8 +1022,11 @@ function grow(){capt.style.height='auto';capt.style.height=Math.min(capt.scrollH
 function setGo(b){$('#go').disabled=b;$('#gol').textContent=b?'Pensando…':'Organizar';$('#go').firstElementChild.setAttribute('class',b?'spin':'')}
 function clean(r){
   const ok=id=>!!proj(id),cl=(s,n)=>String(s??'').trim().slice(0,n),A=[];
-  for(const a of (r&&Array.isArray(r.acoes)?r.acoes:[]).slice(0,12)){
-    if(!a||typeof a!=='object')continue;
+  const rp=v=>{if(proj(v))return v;const n=norm(v).trim();const o=S.projects.find(x=>norm(x.name).trim()===n)||S.projects.find(x=>n&&norm(x.name).includes(n));return o?o.id:v};
+  const ra=v=>{if(S.areas.some(x=>x.id===v))return v;const n=norm(v).trim();const o=S.areas.find(x=>norm(x.name)===n);return o?o.id:v};
+  let acts=r&&Array.isArray(r.acoes)?r.acoes:r&&Array.isArray(r.actions)?r.actions:r&&r.tipo?[r]:[];
+  for(const a of acts.slice(0,12)){
+    if(!a||typeof a!=='object')continue;a.projeto=rp(a.projeto);a.area=ra(a.area);if(Array.isArray(a.ligar))a.ligar=a.ligar.map(rp);
     if(a.tipo==='passo'&&ok(a.projeto)&&cl(a.texto,140))A.push({tipo:'passo',projeto:a.projeto,texto:cl(a.texto,140)});
     else if(a.tipo==='nota'&&ok(a.projeto)&&cl(a.texto,600))A.push({tipo:'nota',projeto:a.projeto,texto:cl(a.texto,600)});
     else if(a.tipo==='projeto'&&cl(a.nome,80))A.push({tipo:'projeto',nome:cl(a.nome,80),area:S.areas.some(x=>x.id===a.area)?a.area:(S.areas[0]||{}).id,status:STATUS[a.status]?a.status:'ativo',descricao:cl(a.descricao,400),passos:(Array.isArray(a.passos)?a.passos:[]).map(x=>cl(x,140)).filter(Boolean).slice(0,8),ligar:(Array.isArray(a.ligar)?a.ligar:[]).filter(ok).slice(0,4)});
@@ -1053,7 +1063,7 @@ async function think(){
   const txt=capt.value.trim();if(!txt||busy)return;
   if(listening&&DIC){try{await DIC.stop()}catch(e){}}
   const full=capt.value.trim();
-  if(!SAMPLE){pending=fallback(full);showPrev();return}
+  if(!SAMPLE){if(S.settings.ai&&AI.ok()){await localThink(full)}else{pending=fallback(full);showPrev()}return}
   busy=true;setGo(true);out.innerHTML='';
   const mind={hoje:today(),areas:S.areas.map(a=>({id:a.id,nome:a.name})),projetos:S.projects.map(p=>({id:p.id,nome:p.name,area:p.area,status:p.status,descricao:p.desc,passos_abertos:p.tasks.filter(t=>!t.d).map(t=>t.t)}))};
   const prompt=`Você organiza a "Mente" de uma pessoa: um mapa dos projetos dela. Ela despejou um pensamento solto, que pode conter várias coisas. Decida onde cada parte entra.
@@ -1297,6 +1307,42 @@ function focusTick(){const f=S.focus,b=$('#focusBar');if(!f||!proj(f.pid)){b.hid
   $('#fTime').textContent=txt;$('#fPause').textContent=f.pausedAt?'Continuar':'Pausar';document.title=(f.pausedAt?'⏸ ':'')+txt+' · Mente';
   if(!f.pausedAt&&performance.now()-fLastFire>1700){fLastFire=performance.now();fire[f.pid]=T}}
 setInterval(focusTick,1000);
+
+/* IA local (WebLLM) */
+const AI={eng:null,loading:null,prog:0,txt:'',err:'',model:'',
+  ok(){return!!navigator.gpu},
+  async load(){if(this.eng)return this.eng;if(this.loading)return this.loading;
+    this.loading=(async()=>{this.err='';this.prog=0;this.txt='Preparando…';aiPaint();
+      try{const ad=await navigator.gpu.requestAdapter();if(!ad)throw new Error('Placa de vídeo não disponível');
+        this.model=ad.features.has('shader-f16')?'Qwen2.5-0.5B-Instruct-q4f16_1-MLC':'Qwen2.5-0.5B-Instruct-q4f32_1-MLC';
+        const wl=await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/+esm');
+        this.eng=await wl.CreateMLCEngine(this.model,{initProgressCallback:r=>{this.prog=r.progress||0;this.txt=r.text||'';aiPaint()}});
+        this.prog=1;this.txt='Pronta';aiPaint();return this.eng}
+      catch(e){this.err=String(e&&e.message||e).slice(0,160);this.loading=null;aiPaint();throw e}})();
+    return this.loading},
+  async unload(){try{if(this.eng)await this.eng.unload()}catch(e){}this.eng=null;this.loading=null;this.prog=0;aiPaint()}};
+function aiBoxHTML(){
+  if(!AI.ok())return'<span>Seu navegador não tem WebGPU, então a IA local não roda aqui. Funciona no Chrome ou Edge do computador e em muitos Androids recentes. O organizador simples continua funcionando.</span>';
+  if(!S.settings.ai)return`<span>Um modelo de IA pequeno (Qwen 2.5, 0,5B) roda no seu próprio aparelho para organizar seus pensamentos. Grátis, sem servidor e funciona até sem internet depois de baixado.</span><span>Baixa cerca de 300 MB uma única vez e usa a placa de vídeo. Em aparelhos simples pode ficar lenta.</span><div class="add"><button class="go" id="aiOn">Ativar IA local</button></div>`;
+  const st=AI.err?`<span style="color:#ff9aa5">Não carregou: ${esc(AI.err)}</span><div class="add"><button class="btn" id="aiRetry">Tentar de novo</button></div>`:AI.eng?'<span class="aitag"><i></i>IA local pronta. Use o botão Organizar na tela Mente.</span>':AI.loading?`<span>${esc(AI.txt.slice(0,120))}</span><div class="aibar"><u style="width:${Math.round(AI.prog*100)}%"></u></div>`:'<span>Ativada. O modelo carrega quando você usar o Organizar pela primeira vez.</span><div class="add"><button class="btn" id="aiLoad">Carregar agora</button></div>';
+  return st+'<div class="add"><button class="btn" id="aiOff">Desativar</button></div>'}
+function aiPaint(){const b=$('#aiBox');if(b)b.innerHTML=aiBoxHTML();if(busy&&AI.loading&&!AI.eng)$('#gol').textContent='Carregando IA '+Math.round(AI.prog*100)+'%'}
+async function localThink(full){
+  busy=true;setGo(true);out.innerHTML='';
+  try{const eng=await AI.load();$('#gol').textContent='Pensando…';
+    const list=S.projects.slice(0,60).map(p=>`- id: ${p.id} | nome: ${p.name} | área: ${area(p.area).name}`).join('\n');
+    const areas=S.areas.map(a=>`${a.id} (${a.name})`).join(', ');
+    const msg=`Projetos existentes:\n${list||'(nenhum)'}\n\nÁreas: ${areas}\n\nPensamento: "${full.replace(/"/g,"'")}"\n\nDecida onde o pensamento entra. Use "passo" para uma tarefa de um projeto existente (texto curto no infinitivo), "nota" para uma informação de um projeto existente, ou "projeto" para algo novo (com nome curto e uma das áreas). Use o id exato do projeto. Responda só com JSON assim: {"resumo":"uma frase","acoes":[{"tipo":"passo","projeto":"<id>","texto":"..."}]}`;
+    const res=await eng.chat.completions.create({messages:[{role:'system',content:'Você organiza anotações pessoais em projetos. Responda apenas com JSON válido, em português.'},{role:'user',content:msg}],temperature:.2,max_tokens:300,response_format:{type:'json_object'}});
+    let txt=res.choices[0].message.content||'';const m=txt.match(/\{[\s\S]*\}/);const r=JSON.parse(m?m[0]:txt);
+    pending=clean(r);if(!pending.acoes.length)pending=fallback(full);
+  }catch(e){pending=fallback(full)}
+  busy=false;setGo(false);showPrev();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#aiOn,#aiOff,#aiLoad,#aiRetry');if(!b)return;
+  if(b.id==='aiOn'){S.settings.ai=true;save();aiPaint();AI.load().catch(()=>{})}
+  else if(b.id==='aiOff'){S.settings.ai=false;save();AI.unload()}
+  else AI.load().catch(()=>{})});
 
 /* sugestões */
 const REPO='https://github.com/cleversonsilviasousa360-cpu/mente';
