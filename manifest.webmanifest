@@ -2,7 +2,7 @@
   "name": "Mente",
   "short_name": "Mente",
   "description": "Todos os meus projetos num só cérebro.",
-  "start_url": "./",
+  "start_url": "./app.html",
   "display": "standalone",
   "background_color": "#04060c",
   "theme_color": "#04060c",
