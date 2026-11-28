@@ -557,14 +557,14 @@ let BODY=null;
 function bodyGeo(){if(BODY)return BODY;const r=rng(97),SEG=[],V3=(x,y,z)=>new THREE.Vector3(x,y,z),LIMB={};
   const poly=(pts,w,tag)=>{for(let i=0;i<pts.length-1;i++)SEG.push({a:pts[i],b:pts[i+1],w,len:pts[i].distanceTo(pts[i+1])*(w>.01?1.7:1)});if(tag)LIMB[tag]=pts};
   for(const s of [1,-1]){
-    const arm=[V3(0,1.1,-.02),V3(s*.3,1.04,0),V3(s*.52,.98,0),V3(s*.64,.6,.03),V3(s*.72,.2,.07),V3(s*.79,-.16,.1),V3(s*.84,-.38,.13)];poly(arm,.02,s>0?'armR':'armL');
-    for(let f=0;f<5;f++)poly([arm[6],V3(s*(.82+.035*(f-2)*.6),-.5-.04*Math.abs(f-2),.13+.035*(f-2)),V3(s*(.83+.05*(f-2)*.6),-.6-.03*Math.abs(f-2),.14+.05*(f-2))],.008);
-    const leg=[V3(0,-.22,-.02),V3(s*.13,-.32,0),V3(s*.19,-.75,.03),V3(s*.21,-1.15,.05),V3(s*.2,-1.6,.01),V3(s*.19,-1.98,-.02),V3(s*.21,-2.06,.14)];poly(leg,.02,s>0?'legR':'legL');
-    for(let k=0;k<10;k++){const y=.98-k*.115;poly([V3(0,y,-.03),V3(s*.12,y-.02,.08),V3(s*.25,y-.06,.15),V3(s*.34,y-.1,.11),V3(s*.36,y-.14,.02)],.012)}
-    LIMB[s>0?'torsoR':'torsoL']=[V3(s*.24,.9,.15),V3(s*.3,.45,.15),V3(s*.26,0,.13),V3(s*.2,-.2,.1)];
-    poly([V3(0,1.2,-.02),V3(s*.1,1.32,.1),V3(s*.16,1.48,.18)],.008);
+    const arm=[V3(0,1.3,-.02),V3(s*.28,1.27,0),V3(s*.54,1.2,0),V3(s*.66,.82,.02),V3(s*.74,.42,.05),V3(s*.81,.02,.09),V3(s*.87,-.28,.12)];poly(arm,.02,s>0?'armR':'armL');
+    for(let f=0;f<5;f++)poly([arm[6],V3(s*(.87+.03*(f-2)*.6),-.42-.04*Math.abs(f-2),.12+.035*(f-2)),V3(s*(.88+.045*(f-2)*.6),-.55-.03*Math.abs(f-2),.13+.05*(f-2))],.008);
+    const leg=[V3(0,-.2,-.02),V3(s*.16,-.32,0),V3(s*.22,-.75,.03),V3(s*.24,-1.18,.05),V3(s*.22,-1.62,.01),V3(s*.21,-2.0,-.02),V3(s*.23,-2.1,.15)];poly(leg,.02,s>0?'legR':'legL');
+    for(let k=0;k<11;k++){const y=1.12-k*.1,wd=k<8?1:1-(k-7)*.12;poly([V3(0,y,-.03),V3(s*.13*wd,y-.02,.08),V3(s*.27*wd,y-.06,.15),V3(s*.37*wd,y-.1,.11),V3(s*.4*wd,y-.14,.02)],.012)}
+    LIMB[s>0?'torsoR':'torsoL']=[V3(s*.26,1.05,.15),V3(s*.32,.6,.15),V3(s*.28,.15,.13),V3(s*.2,-.1,.1)];
+    poly([V3(0,1.45,-.02),V3(s*.08,1.55,.08),V3(s*.11,1.66,.12)],.006);
   }
-  poly([V3(0,1.2,-.03),V3(0,.6,-.05),V3(0,0,-.04),V3(0,-.3,-.03)],.03);
+  poly([V3(0,1.5,-.03),V3(0,.9,-.05),V3(0,.2,-.04),V3(0,-.3,-.03)],.03);
   const base=SEG.slice();
   for(const g of base){const nb=g.w>.01?3:1;for(let q=0;q<nb;q++){if(r()<.25)continue;const st=g.a.clone().lerp(g.b,r()),dir=g.b.clone().sub(g.a).normalize();
     const out=V3(st.x===0?(r()-.5):Math.sign(st.x)*(.3+r()*.7),-.3-r()*.7,(r()-.3)*.8).normalize().lerp(dir,.3).normalize(),L=.06+r()*.16,e=st.clone().addScaledVector(out,L);
@@ -577,7 +577,7 @@ function bodyLayout(){const B=bodyGeo(),out={};
   S.areas.forEach((a,i)=>{const limb=B.LIMB[ON_LIMB[i%6]],ps=S.projects.filter(p=>p.area===a.id&&!(p.parent&&proj(p.parent))).sort((x,y)=>(x.born||'').localeCompare(y.born||'')||x.id.localeCompare(y.id));
     ps.forEach((p,j)=>{const t=(j+1)/(ps.length+1)*.88+.06,v=polyAt(limb,t),r=rng(hash(p.id+'b'));v.z+=.05+r()*.05;v.x+=(r()-.5)*.05;out[p.id]=v})});
   for(let pass=0;pass<6;pass++)for(const p of S.projects){if(out[p.id]||!p.parent)continue;const pv=out[p.parent];if(!pv)continue;const sib=kids(p.parent),i=sib.indexOf(p),an=i*2.39;out[p.id]=pv.clone().add(new THREE.Vector3(Math.cos(an)*.1,Math.sin(an)*.1,.04))}
-  for(const p of S.projects)if(!out[p.id])out[p.id]=new THREE.Vector3(0,1.6,0);return out}
+  for(const p of S.projects)if(!out[p.id])out[p.id]=new THREE.Vector3(0,1.8,0);return out}
 function makeBrain(){
   if(!R)return;
   if(brain){G.remove(brain);brain.geometry.dispose()}
@@ -618,9 +618,9 @@ function makeBrain(){
   geo.setAttribute('aPhase',new THREE.Float32BufferAttribute(H,1));
   {const N=B.length,Y=new Float32Array(N*3),rb=rng(23),BG=bodyGeo();const cc4=typeof c4==='number'?c4:c3;
     for(let i=0;i<N;i++){let x=P[i*3],y=P[i*3+1],z=P[i*3+2],v;
-      if(i<c1&&rb()<.52){v=BG.pick(rb)}
-      else if(i<c3){v={x:x*.42,y:1.64+(y-.12)*.42,z:z*.42}}
-      else if(i<cc4){const t=Math.min(1,Math.max(0,(-1.08-y)/2));v={x:x*.6,y:1.16-t*1.42,z:-.04+(z+.42+.1*Math.sin(t*3.4))*.6}}
+      if(i<c1&&rb()<.76){v=BG.pick(rb)}
+      else if(i<c3){v={x:x*.25,y:1.8+(y-.12)*.25,z:z*.25}}
+      else if(i<cc4){const t=Math.min(1,Math.max(0,(-1.08-y)/2));v={x:x*.55,y:1.6-t*1.85,z:-.04+(z+.42+.1*Math.sin(t*3.4))*.5}}
       else v=BG.pick(rb);
       Y[i*3]=v.x;Y[i*3+1]=v.y;Y[i*3+2]=v.z}
     geo.setAttribute('aY',new THREE.BufferAttribute(Y,3))}
@@ -727,12 +727,13 @@ function stepPulses(dt){
 }
 function focusOn(id){
   if(!R)return;const v=NP[id];if(!v)return;
+  if(V.yT){let ry=0;while(ry-V.ry>Math.PI)ry-=2*Math.PI;while(ry-V.ry<-Math.PI)ry+=2*Math.PI;V.ryT=ry;V.rxT=0;V.gxT=-v.x;V.gyT=-v.y;V.dT=Math.min(V.dT,3.4);return}
   let ry=Math.atan2(-v.x,v.z);const h=Math.hypot(v.x,v.z),rx=Math.atan2(v.y,h);
   while(ry-V.ry>Math.PI)ry-=2*Math.PI;while(ry-V.ry<-Math.PI)ry+=2*Math.PI;
   V.ryT=ry;V.rxT=rx;V.dT=Math.min(V.dT,V.yT?4.6:3.1);V.gyT=0;
 }
 const homeD=()=>(V&&V.yT?6.7:5.2)*Math.max(1,(.8/Math.max(cam.aspect,.3))**(V&&V.yT?.7:.45));
-function unfocus(){if(!V)return;V.dT=homeD();V.gyT=V.yT?.02:.42;V.rxT=V.yT?.04:.12}
+function unfocus(){if(!V)return;V.gxT=0;V.dT=homeD();V.gyT=V.yT?.02:.42;V.rxT=V.yT?.04:.12}
 const tmp=window.THREE?new THREE.Vector3():null;
 function scr(id){const w=stage.clientWidth,h=stage.clientHeight;tmp.copy(NP[id]).applyMatrix4(G.matrixWorld);const z=tmp.z;tmp.project(cam);return{x:(tmp.x+1)/2*w,y:(1-tmp.y)/2*h,z,ok:tmp.z<1}}
 let pickR=26;
@@ -743,7 +744,7 @@ function stepLabels(){
   L.sort((a,b)=>b.pri-a.pri||b.s.z-a.s.z);const placed=[];
   for(const o of L){
     const{el,id,p,s}=o;if(!el._w)el._w=el.offsetWidth||120;
-    const show=(S.settings.labels&&matches(p))||o.pri>0,back=s.z<G.position.z-.15;
+    const show=(S.settings.labels&&MODE!=='corpo'&&matches(p))||o.pri>0,back=s.z<G.position.z-.15;
     const W=stage.clientWidth,lx=Math.min(Math.max(s.x,el._w/2+6),W-el._w/2-6),r={x:lx-el._w/2,y:s.y-44,w:el._w,h:28},hit=placed.some(q=>r.x<q.x+q.w+4&&q.x<r.x+r.w+4&&r.y<q.y+q.h&&q.y<r.y+r.h);
     const vis=s.ok&&show&&(o.pri>0||!hit);if(vis)placed.push(r);
     el.style.opacity=!vis?0:o.pri>0?1:back?.35:.88;
@@ -759,11 +760,11 @@ function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt*(reduce?.3:1);
   if(S.settings.spin&&!sel&&!drag&&!reduce&&T>hold&&!morph)V.ryT+=dt*(V.yT?.05:.09);
   const k=1-Math.pow(.004,dt);
-  V.rx+=(V.rxT-V.rx)*k;V.ry+=(V.ryT-V.ry)*k;V.d+=(V.dT-V.d)*k;V.gy+=(V.gyT-V.gy)*k;V.fk+=((sel?1:0)-V.fk)*k;
+  V.rx+=(V.rxT-V.rx)*k;V.ry+=(V.ryT-V.ry)*k;V.d+=(V.dT-V.d)*k;V.gy+=(V.gyT-V.gy)*k;V.gx=(V.gx||0)+((V.gxT||0)-(V.gx||0))*k;V.fk+=((sel?1:0)-V.fk)*k;
   const sh=(mob()&&app.classList.contains('showR'))?$('#right').offsetHeight*.5:0;V.off=(V.off||0)+(sh-(V.off||0))*k;
   V.offx=(V.offx||0)+(-dOffX()-(V.offx||0))*k;
   const w=stage.clientWidth,hh=stage.clientHeight;if(Math.abs(V.off)>.5||Math.abs(V.offx)>.5)cam.setViewOffset(w,hh,V.offx,V.off,w,hh);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
-  G.rotation.set(V.rx,V.ry,0);G.position.y=V.gy;cam.position.set(0,0,V.d);cam.lookAt(0,0,0);
+  G.rotation.set(V.rx,V.ry,0);G.position.y=V.gy;G.position.x=V.gx||0;cam.position.set(0,0,V.d);cam.lookAt(0,0,0);
   if(morph){const f=Math.min(1,(now-morph.t0)/1700);uB.uM.value=morph.dir>0?f:1-f;
     if(morph.dir>0&&f>.55&&!morph.shown){morph.shown=1;MODE='rede';stage.classList.add('rede');nAlpha=.03}
     if(f>=1){stage.classList.remove('morph');morph=null}}
