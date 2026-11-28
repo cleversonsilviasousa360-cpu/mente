@@ -1,6 +1,6 @@
 # Mente
 
-Criado por **Cleverson Silva**.
+Criado por **Cleverson Sousa Silva**.
 
 Todos os meus projetos num só cérebro: um mapa 3D em que cada projeto é um neurônio.
 
