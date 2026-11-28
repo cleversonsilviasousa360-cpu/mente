@@ -283,6 +283,8 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 #app.vit #nav,#app.vit #legend,#app.vit #cap,#app.vit #zoom,#app.vit #demoBar,#app.vit #empty,#app.vit #netui,#app.vit #labels,#app.vit .scr,#app.vit #right{display:none!important}
 #app.vit #stage{pointer-events:none}
 /* layout v2: telas */
+.fb{display:grid;gap:8px}
+.fb .seg button{height:32px;padding:0 12px;font-size:13px}
 #focusBar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:24px;background:rgba(10,16,30,.94);border:1px solid rgba(255,181,71,.55);box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 24px rgba(255,181,71,.15);font-size:14px;white-space:nowrap;max-width:calc(100vw - 16px)}
 #focusBar[hidden]{display:none}
 #focusBar .fdot{width:9px;height:9px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac);animation:fp 1.6s ease-in-out infinite}
@@ -844,6 +846,13 @@ function paneSettings(){
   <div class="add" style="flex-wrap:wrap"><button class="btn" id="bEx2">Ver mente de exemplo</button><button class="btn" id="bDown">Baixar backup</button><label class="btn" style="cursor:pointer">Restaurar backup<input type="file" id="impf" accept=".json,application/json" hidden></label><button class="btn" id="bCopy">Copiar JSON</button></div>
   <span id="impm" class="note" style="display:block"></span>
   <button class="danger" id="bWipe">Apagar tudo e começar do zero</button>
+  <h3 id="fbH">Sugestões e erros</h3><div class="fb">
+    <p class="hint0">Achou um erro ou teve uma ideia? Conte aqui. A mensagem vira um pedido no GitHub do projeto (precisa de uma conta GitHub gratuita).</p>
+    <div class="seg" id="fbType"><button class="on" data-fbt="Sugestão">Sugestão</button><button data-fbt="Erro">Erro</button><button data-fbt="Elogio">Elogio</button></div>
+    <input class="f" id="fbTitle" placeholder="Resumo em uma frase" maxlength="120">
+    <textarea class="f" id="fbBody" rows="4" placeholder="Conte com detalhes. Se for um erro, diga o que você fez e o que aconteceu."></textarea>
+    <div class="add" style="flex-wrap:wrap"><a class="go" id="fbSend" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Enviar pelo GitHub</a><button class="btn" id="fbCopy">Copiar texto</button></div>
+  </div>
   <h3>Sobre</h3><div class="about"><b>Mente</b><span>Criado por <strong>Cleverson Sousa Silva</strong></span><a href="index.html">Conhecer a Mente</a></div>`;
 }
 function select(id){
@@ -1289,6 +1298,16 @@ function focusTick(){const f=S.focus,b=$('#focusBar');if(!f||!proj(f.pid)){b.hid
   if(!f.pausedAt&&performance.now()-fLastFire>1700){fLastFire=performance.now();fire[f.pid]=T}}
 setInterval(focusTick,1000);
 
+/* sugestões */
+const REPO='https://github.com/cleversonsilviasousa360-cpu/mente';
+function fbText(){const ty=($('#fbType .on')||{}).dataset?.fbt||'Sugestão',ti=($('#fbTitle')||{}).value||'',bo=($('#fbBody')||{}).value||'';
+  const info=ty==='Erro'?`\n\n---\nNavegador: ${navigator.userAgent}\nTela: ${innerWidth}x${innerHeight}\nVisão: ${MODE}`:'';return{title:`[${ty}] ${ti.trim()||'Sem título'}`,body:bo.trim()+info}}
+function fbSync(){const a=$('#fbSend');if(!a)return;const t=fbText();a.href=`${REPO}/issues/new?title=${encodeURIComponent(t.title)}&body=${encodeURIComponent(t.body)}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fbt]');if(b){for(const x of document.querySelectorAll('[data-fbt]'))x.classList.toggle('on',x===b);fbSync();return}
+  if(e.target.closest('#fbSend')){const t=fbText();if(!($('#fbBody').value.trim()||$('#fbTitle').value.trim())){e.preventDefault();$('#fbTitle').focus();return}fbSync()}
+  if(e.target.closest('#fbCopy')){const t=fbText(),btn=e.target.closest('#fbCopy');navigator.clipboard?.writeText(t.title+'\n\n'+t.body).then(()=>{btn.textContent='Copiado'},()=>{btn.textContent='Não deu para copiar'})}});
+document.addEventListener('input',e=>{if(e.target.id==='fbTitle'||e.target.id==='fbBody')fbSync()});
+
 /* paleta */
 let cmdItems=[],cmdIdx=0;
 function cmdBase(){const C=[
@@ -1299,6 +1318,7 @@ function cmdBase(){const C=[
   ['Abrir a linha do tempo','passado histórico',()=>{go('mente');if($('#tl').hidden)$('#ztl').click()}],
   ['Fazer o tour','ajuda tutorial como usar',()=>tourOpen()],
   [DEMO?'Sair da mente de exemplo':'Ver mente de exemplo','demo exemplo',()=>{if(DEMO)exitDemo();else{go('mente');enterDemo()}}],
+  ['Enviar sugestão ou erro','feedback bug ideia contato',()=>{go('aj');setTimeout(()=>{const x=$('#fbH');if(x)x.scrollIntoView({block:'start'});$('#fbTitle')&&$('#fbTitle').focus()},60)}],
   ['Baixar backup','exportar salvar dados json',()=>{go('aj');setTimeout(()=>$('#bDown')&&$('#bDown').click(),50)}]];
   if(S.focus)C.unshift(['Concluir o foco atual','parar terminar timer',()=>focusEnd(true)]);
   if(inside)C.unshift(['Sair de '+(proj(inside)?.name||'projeto'),'voltar',()=>setInside(null)]);
