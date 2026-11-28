@@ -276,24 +276,80 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 #hint{display:none}
 }
 @media(prefers-reduced-motion:reduce){#left,#right{transition:none}}
+
+/* layout v2: telas */
+#empty{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:4;width:min(420px,calc(100% - 32px));text-align:center;background:rgba(8,12,23,.86);border:1px solid #24345a;border-radius:16px;padding:22px 20px;backdrop-filter:blur(8px)}
+#empty[hidden]{display:none}
+#empty h2{margin-bottom:6px}
+#empty p{color:var(--mu);margin:0 0 14px}
+#app{grid-template-columns:84px minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"nav main"}
+#nav{grid-area:nav;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;background:var(--p1);border-right:1px solid var(--ln);z-index:6;min-height:0}
+#nav .brand{margin:0 0 14px}
+#nav .brand svg{width:30px;height:30px}
+.nb{width:72px;min-height:58px;border:0;border-radius:12px;background:none;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500}
+.nb svg{width:22px;height:22px}
+.nb:hover{color:var(--ink);background:var(--p2)}
+.nb.on{color:var(--ink);background:var(--p3)}
+.nb.on svg{color:var(--hi)}
+.nb.new{margin-bottom:10px}
+.nb.new .ic{width:42px;height:42px;border-radius:13px;background:var(--hi);color:#03121d;display:grid;place-items:center}
+.nb.new:hover{background:none}
+.nb.new:hover .ic{filter:brightness(1.1)}
+.nb b{width:26px;height:26px;border-radius:50%;background:rgba(95,208,255,.15);border:1px solid rgba(95,208,255,.5);color:#bfeaff;display:grid;place-items:center;font:700 14px Sora,Inter,sans-serif}
+.nsp{flex:1}
+#stage{grid-area:main;z-index:1;isolation:isolate}
+.scr{grid-area:main;display:none;overflow:auto;background:var(--bg);z-index:3;min-height:0}
+#app[data-scr=hoje] #scrHoje,#app[data-scr=proj] #scrProj,#app[data-scr=aj] #scrAj{display:block}
+.scrw{max-width:900px;margin:0 auto;padding:clamp(22px,4vw,44px) max(4vw,16px) 80px}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.sh h1,.scrw>h2:first-child{font:600 clamp(28px,4vw,38px)/1.1 Sora,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px;flex:1}
+#scrProj .dsearch{display:block;margin:18px 0}
+#bar{position:static;height:auto;border:0;background:none;padding:0;font-size:13px;color:var(--mu);display:flex;flex-wrap:wrap;gap:6px 16px;white-space:normal;overflow:visible}
+#sv{margin-left:0}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start}
+#list .grp{margin:0;background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:8px 6px 10px}
+#hojeBody .figs{margin-top:8px}
+#right{position:fixed;top:0;right:0;bottom:0;left:auto;width:min(400px,100vw);height:auto;z-index:12;border:0;border-left:1px solid var(--ln);border-radius:0;background:var(--p1);transform:translateX(102%);visibility:hidden;transition:transform .28s,visibility .28s;box-shadow:-20px 0 60px rgba(0,0,0,.45);display:flex;flex-direction:column}
+#app.showR #right{transform:none;visibility:visible}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 0 18px;color:var(--mu);font-size:13px;font-weight:600}
+.dx{width:42px;height:42px;border-radius:10px;border:0;background:none;color:var(--mu);display:grid;place-items:center}
+.dx:hover{background:var(--p2);color:var(--ink)}
+.dx svg{width:20px;height:20px}
+@media(max-width:700px){
+#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"main" "nav"}
+#nav{flex-direction:row;justify-content:space-around;align-items:stretch;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));border-right:0;border-top:1px solid var(--ln)}
+#nav .brand,#nav .nsp,#bHelp{display:none}
+.nb{width:auto;flex:1;min-height:54px;font-size:11px;padding:0}
+.nb.new{order:3;margin:0}
+.nb[data-scr=mente]{order:1}.nb[data-scr=hoje]{order:2}.nb[data-scr=proj]{order:4}.nb[data-scr=aj]{order:5}
+.nb.new .ic{width:40px;height:40px}
+.nb.new>span:last-child{display:none}
+#right{top:auto;left:0;right:0;bottom:calc(63px + env(safe-area-inset-bottom,0px));width:auto;height:70%;border-left:0;border-top:1px solid var(--ln);border-radius:16px 16px 0 0;transform:translateY(calc(100% + 80px))}
+#app.showR #right{transform:none}
+.sh .go span{display:inline}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" data-m></script>
 </head>
 <body>
 <div id="app" data-m>
-  <header class="top">
-    <button class="ib" id="bL" aria-label="Projetos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <div class="brand"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="13" r="9" stroke="#5fd0ff" stroke-width="2" opacity=".9"/><path d="M16 22v8M11 9c2 2 8 2 10 0M10 14c3 2 9 2 12 0" stroke="#5fd0ff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><circle cx="20" cy="10" r="2.2" fill="#ffb547"/></svg><b>Mente</b></div>
-    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar na mente" autocomplete="off" aria-label="Buscar projetos"></label>
-    <div class="sp"></div>
-    <button class="btn pri" id="bNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Novo projeto</span></button>
-    <button class="hb" id="bHelp" aria-label="Como usar" title="Como usar"><b>?</b><span>Como usar</span></button>
-    <button class="ib" id="bR" aria-label="Painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/></svg></button>
-  </header>
-  <aside id="left"><label class="dsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q2" type="search" placeholder="Buscar na mente" autocomplete="off" aria-label="Buscar projetos"></label><div id="list"></div></aside>
+  <nav id="nav" aria-label="Navegação">
+    <div class="brand" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="13" r="9" stroke="#5fd0ff" stroke-width="2" opacity=".9"/><path d="M16 22v8M11 9c2 2 8 2 10 0M10 14c3 2 9 2 12 0" stroke="#5fd0ff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><circle cx="20" cy="10" r="2.2" fill="#ffb547"/></svg></div>
+    <button class="nb new" id="navNew" aria-label="Novo projeto"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg></span><span>Novo</span></button>
+    <button class="nb on" data-scr="mente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><span>Mente</span></button>
+    <button class="nb" data-scr="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Hoje</span></button>
+    <button class="nb" data-scr="proj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Projetos</span></button>
+    <button class="nb" data-scr="aj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Ajustes</span></button>
+    <div class="nsp"></div>
+    <button class="nb" id="bHelp" aria-label="Como usar"><b>?</b><span>Ajuda</span></button>
+  </nav>
+  <section class="scr" id="scrProj"><div class="scrw"><div class="sh"><h1>Projetos</h1><button class="go" id="bNew2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg><span>Novo projeto</span></button></div><div id="bar"></div><label class="dsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q2" type="search" placeholder="Buscar em projetos, passos e anotações" autocomplete="off" aria-label="Buscar projetos"></label><div id="list"></div></div></section>
+  <section class="scr" id="scrHoje"><div class="scrw" id="hojeBody"></div></section>
+  <section class="scr" id="scrAj"><div class="scrw" id="ajBody"></div></section>
   <main id="stage">
     <canvas id="cv"></canvas>
     <canvas id="net"></canvas>
+    <div id="empty" hidden><h2>Sua mente está vazia</h2><p>Crie seu primeiro projeto ou veja como fica uma mente cheia.</p><div class="add" style="justify-content:center;flex-wrap:wrap"><button class="go" id="eFirst">Criar primeiro projeto</button><button class="btn" id="eEx">Ver exemplo</button><button class="btn" id="eTour">Fazer o tour</button></div></div>
     <div id="demoBar" hidden>Mente de exemplo. Nada aqui é salvo.<button type="button" id="bDemoX">Sair</button></div>
     <div id="netui"><button class="chip" id="netBtn" aria-expanded="false">Ajustar rede</button><div id="netPanel" hidden></div></div>
     <div id="labels"></div>
@@ -308,10 +364,9 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
     <div id="nogl">Seu navegador não liberou o WebGL, então o cérebro não pode ser desenhado aqui. A lista e o painel continuam funcionando.</div>
   </main>
   <aside id="right">
-    <nav class="tabs"><button data-t="n" class="on" id="tN">Neurônio</button><button data-t="s" id="tS">Ajustes</button><button class="ib x" id="bX" aria-label="Fechar painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></nav>
+    <div class="dh"><span>Projeto</span><button class="dx" id="bX" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div id="pane"></div>
   </aside>
-  <footer id="bar"></footer>
   <div id="shade"></div>
 </div>
 <div id="tour" hidden data-m><div id="tHole"></div><div id="tCard" role="dialog" aria-modal="true" aria-labelledby="tTitle"></div></div>
@@ -544,13 +599,14 @@ function resize(){if(!R)return;const w=stage.clientWidth,h=stage.clientHeight;R.
 const ro=new ResizeObserver(resize);ro.observe(stage);
 let last=performance.now(),T=0;
 function loop(now){
-  requestAnimationFrame(loop);if(!R||document.hidden||(MODE==='rede'&&!morph)){last=now;return}
+  requestAnimationFrame(loop);if(!R||document.hidden||SCR!=='mente'||(MODE==='rede'&&!morph)){last=now;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt*(reduce?.3:1);
   if(S.settings.spin&&!sel&&!drag&&!reduce&&T>hold&&!morph)V.ryT+=dt*.09;
   const k=1-Math.pow(.004,dt);
   V.rx+=(V.rxT-V.rx)*k;V.ry+=(V.ryT-V.ry)*k;V.d+=(V.dT-V.d)*k;V.gy+=(V.gyT-V.gy)*k;V.fk+=((sel?1:0)-V.fk)*k;
   const sh=(mob()&&app.classList.contains('showR'))?$('#right').offsetHeight*.5:0;V.off=(V.off||0)+(sh-(V.off||0))*k;
-  const w=stage.clientWidth,hh=stage.clientHeight;if(Math.abs(V.off)>.5)cam.setViewOffset(w,hh,0,V.off,w,hh);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
+  V.offx=(V.offx||0)+(-dOffX()-(V.offx||0))*k;
+  const w=stage.clientWidth,hh=stage.clientHeight;if(Math.abs(V.off)>.5||Math.abs(V.offx)>.5)cam.setViewOffset(w,hh,V.offx,V.off,w,hh);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
   G.rotation.set(V.rx,V.ry,0);G.position.y=V.gy;cam.position.set(0,0,V.d);cam.lookAt(0,0,0);
   if(morph){const f=Math.min(1,(now-morph.t0)/1700);uB.uM.value=morph.dir>0?f:1-f;
     if(morph.dir>0&&f>.55&&!morph.shown){morph.shown=1;MODE='rede';stage.classList.add('rede');nAlpha=.03}
@@ -561,7 +617,7 @@ function loop(now){
 }
 /* pointer */
 let drag=false,downAt=null,ptrs=new Map(),pinch0=0;
-stage.addEventListener('pointerdown',e=>{if(MODE==='rede')return;pickR=e.pointerType==='touch'?38:26;if(e.target.closest('#legend,#zoom,#cap,#demoBar,#netui'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});downAt={x:e.clientX,y:e.clientY,moved:0};if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
+stage.addEventListener('pointerdown',e=>{if(MODE==='rede')return;pickR=e.pointerType==='touch'?38:26;if(e.target.closest('#legend,#zoom,#cap,#demoBar,#netui,#empty'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});downAt={x:e.clientX,y:e.clientY,moved:0};if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
 stage.addEventListener('pointermove',e=>{
   if(MODE==='rede')return;const r=stage.getBoundingClientRect();
   if(ptrs.has(e.pointerId)&&V){
@@ -580,7 +636,9 @@ stage.addEventListener('wheel',e=>{if(MODE==='rede'||!V||e.target.closest('#cap'
 $('#zi').onclick=()=>{if(MODE==='rede')netZoom(1.25);else if(V)V.dT=Math.max(2,V.dT*.8)};$('#zo').onclick=()=>{if(MODE==='rede')netZoom(.8);else if(V)V.dT=Math.min(10,V.dT*1.25)};
 
 /* ---------- UI ---------- */
-const app=$('#app'),mob=()=>innerWidth<=1000;
+const app=$('#app'),mob=()=>innerWidth<=700;
+let SCR='mente';app.dataset.scr='mente';
+const dOffX=()=>(!mob()&&app.classList.contains('showR')&&SCR==='mente')?-Math.min(400,innerWidth)*.5:0;
 function renderList(){
   $('#list').innerHTML=S.areas.map(a=>{
     const ps=S.projects.filter(p=>p.area===a.id&&matches(p));
@@ -597,9 +655,12 @@ function renderBar(){
 const opt=(o,v)=>Object.entries(o).map(([k,x])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(Array.isArray(x)?x[0]:x)}</option>`).join('');
 const aopt=v=>S.areas.map(a=>`<option value="${esc(a.id)}"${a.id===v?' selected':''}>${esc(a.name)}</option>`).join('');
 function renderPane(){
-  $('#tN').classList.toggle('on',tab==='n');$('#tS').classList.toggle('on',tab==='s');
-  const p=sel&&proj(sel);$('#pane').innerHTML=tab==='s'?paneSettings():p?paneDetail(p):paneOverview();armDel=false;fit()
+  const p=sel&&proj(sel);if(p)$('#pane').innerHTML=paneDetail(p);armDel=false;fit();
+  $('#hojeBody').innerHTML=paneOverview();
+  if(!$('#scrAj').contains(document.activeElement)||document.activeElement.type==='button'||document.activeElement.tagName==='BUTTON')$('#ajBody').innerHTML=paneSettings();
 }
+function go(s){SCR=s;app.dataset.scr=s;for(const b of document.querySelectorAll('.nb[data-scr]'))b.classList.toggle('on',b.dataset.scr===s);
+  if(s!=='mente')$('#netPanel').hidden=true;else resize();stopLink&&linking&&stopLink();renderPane();const sc=$('#scr'+{hoje:'Hoje',proj:'Proj',aj:'Aj'}[s]);if(sc)sc.scrollTop=0}
 const dayStr=o=>{const d=new Date(Date.now()-o*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const EXAMPLE=()=>[
  {id:'ex-relatorio',name:'Relatório mensal',area:'trabalho',status:'ativo',progress:40,desc:'Fechar os números do mês e apresentar para a equipe.',tasks:[{t:'Juntar os dados de vendas',d:true},{t:'Montar os gráficos',d:false},{t:'Revisar com o gestor',d:false}],links:['ex-arquivos'],notes:'',upd:dayStr(1),born:dayStr(20)},
@@ -650,7 +711,7 @@ function paneOverview(){
   const ps=S.projects.filter(p=>viewDay==null||dnum(p.born||p.upd)<=viewDay),open=ps.reduce((s,p)=>s+openN(p),0),live=ps.filter(p=>p.status!=='concluido');
   const avg=live.length?Math.round(live.reduce((s,p)=>s+(+p.progress||0),0)/live.length):0;
   const nx=[];[...ps].filter(p=>p.status==='ativo').sort((a,b)=>(b.upd||'').localeCompare(a.upd||'')).forEach(p=>p.tasks.forEach((t,i)=>{if(!t.d)nx.push([p,t,i])}));
-  return `<h2>${viewDay==null?'Sua mente agora':'Sua mente em '+fmtDay(viewDay)}</h2><p class="lead">${ps.length} projetos acesos em ${S.areas.filter(a=>ps.some(p=>p.area===a.id)).length} regiões. Arraste para girar, clique num neurônio para abrir ou despeje um pensamento na barra de baixo.</p>
+  return `<h2>${viewDay==null?'Hoje':'Sua mente em '+fmtDay(viewDay)}</h2><p class="lead">${ps.length} projetos acesos em ${S.areas.filter(a=>ps.some(p=>p.area===a.id)).length} regiões. Seus números, o que está ficando esquecido e os próximos passos.</p>
   <div class="figs"><div class="fig3"><b>${ps.filter(p=>p.status==='ativo').length}</b><span>ativos</span></div><div class="fig3"><b>${open}</b><span>passos abertos</span></div><div class="fig3"><b>${avg}%</b><span>progresso médio</span></div></div>
   <h3>Por região</h3>${S.areas.map(a=>{const xs=ps.filter(p=>p.area===a.id),v=xs.length?Math.round(xs.reduce((s,p)=>s+(+p.progress||0),0)/xs.length):0;return `<div class="arow"><span>${esc(a.name)}</span><span class="tr"><u style="width:${v}%;background:${esc(a.color)}"></u></span><em>${xs.length?v+'%':'vazio'}</em></div>`}).join('')}
   ${(()=>{const fg=S.settings.memory?ps.filter(p=>p.status!=='concluido'&&age(p)>=(+S.settings.half||14)).sort((a,b)=>age(b)-age(a)):[];return fg.length?`<h3>Esquecendo <span>${fg.length}</span></h3>${fg.map(p=>`<div class="nx" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><div><button data-go="${esc(p.id)}" style="color:var(--ink);font-size:14px">${esc(p.name)}</button><small>Sem mexer ${ago(age(p))}</small></div><button class="rv" data-rv="${esc(p.id)}">Reavivar</button></div>`).join('')}`:''})()}
@@ -662,7 +723,7 @@ function wikiIds(p){const out=[];const txt=(p.notes||'')+' '+(p.desc||'');for(co
 function linkIds(p){return[...new Set([...(p.links||[]).filter(l=>proj(l)),...wikiIds(p)])]}
 function paneDetail(p){
   const a=area(p.area),dn=p.tasks.filter(t=>t.d).length,others=S.projects.filter(o=>o.id!==p.id&&!(p.links||[]).includes(o.id));
-  return `<div class="hd"><span class="gh" style="padding:0"><i style="background:${esc(a.color)}"></i></span><select id="fArea" aria-label="Área">${aopt(p.area)}</select><span class="sp"></span><button class="btn" id="bBack">Visão geral</button></div>
+  return `<div class="hd"><span class="gh" style="padding:0"><i style="background:${esc(a.color)}"></i></span><select id="fArea" aria-label="Área">${aopt(p.area)}</select><span class="sp"></span>${SCR!=='mente'?'<button class="btn" id="bSee">Ver na mente</button>':''}</div>
   <textarea class="ti" id="fName" rows="1" aria-label="Nome" maxlength="80">${esc(p.name)}</textarea>
   <div class="two"><label>Status<select id="fStatus">${opt(STATUS,p.status)}</select></label><label>Região<select disabled><option>${esc(LOBES[a.lobe]?.[0]||'')}</option></select></label></div>
   <div class="pr"><input type="range" id="fProg" min="0" max="100" step="5" value="${+p.progress||0}" aria-label="Progresso"><b id="pv">${+p.progress||0}%</b></div>
@@ -681,7 +742,7 @@ function paneDetail(p){
 }
 function paneSettings(){
   const s=S.settings,lo=v=>Object.entries(LOBES).map(([k,x])=>`<option value="${k}"${k===v?' selected':''}>${esc(x[0])}</option>`).join('');
-  return `<h2>Ajustes</h2><p class="lead">Como a sua mente aparece.</p>
+  return `<h2>Ajustes</h2><p class="lead">Como a sua mente aparece.</p><div class="add" style="margin:0 0 6px"><button class="btn" id="bTour">Ver o tour de novo</button></div>
   <h3>Cor das partículas</h3><div class="sw">${Object.entries(PAL).map(([k,[n,c]])=>`<button data-pal="${k}" class="${s.palette===k?'on':''}"><i style="background:${c};box-shadow:0 0 10px ${c}"></i>${n}</button>`).join('')}</div>
   <h3>Densidade <span id="dv">${Math.round(30000*s.density/1000)} mil pontos</span></h3><input type="range" id="sDen" min=".4" max="1.8" step=".1" value="${s.density}" style="width:100%" aria-label="Densidade">
   <h3>Visão</h3><div class="seg"><button data-mode="cerebro" class="${MODE==='cerebro'?'on':''}">Cérebro</button><button data-mode="rede" class="${MODE==='rede'?'on':''}">Rede de ideias</button></div>
@@ -698,10 +759,10 @@ function paneSettings(){
 }
 function select(id){
   sel=id&&proj(id)?id:null;tab='n';if(sel&&MODE==='rede')netFocus(sel);
-  if(sel){focusOn(sel);if(mob()){app.classList.add('showR');app.classList.remove('showL')}}else unfocus();
+  if(sel){focusOn(sel);app.classList.add('showR')}else{unfocus();app.classList.remove('showR')}
   buildGraph();renderList();renderPane();
 }
-function refresh(full){buildGraph();if(MODE==='rede')buildNet();renderList();renderBar();renderLegend();if(full)renderLabels()}
+function refresh(full){const em=$('#empty');if(em)em.hidden=!!(S.projects.length||DEMO);buildGraph();if(MODE==='rede')buildNet();renderList();renderBar();renderLegend();if(full)renderLabels()}
 function save(){
   if(DEMO){renderBar();return}
   S.stamp=Date.now();try{localStorage.setItem('mente:state',JSON.stringify(S))}catch(e){}
@@ -724,6 +785,7 @@ function fit(){const t=$('#fName');if(t){t.style.height='auto';t.style.height=t.
 /* events */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-go]');if(!t)return;
+  if(t.dataset.scr&&t.classList.contains('nb')){go(t.dataset.scr);return}
   if(t.dataset.go!==undefined){select(t.dataset.go);if(mob())app.classList.remove('showL');return}
   if(t.dataset.fa!==undefined){fArea=fArea===t.dataset.fa?null:t.dataset.fa;refresh();return}
   const p=sel&&proj(sel);
@@ -737,7 +799,11 @@ document.addEventListener('click',e=>{
   switch(t.id){
     case 'bL':app.classList.toggle('showL');app.classList.remove('showR');break;
     case 'bR':app.classList.toggle('showR');app.classList.remove('showL');break;
-    case 'bX':app.classList.remove('showR');break;
+    case 'bX':select(null);break;
+    case 'bSee':go('mente');if(sel){focusOn(sel);if(MODE==='rede')netFocus(sel)}renderPane();break;
+    case 'navNew':case 'bNew2':case 'eFirst':openModal();break;
+    case 'eEx':enterDemo();break;
+    case 'eTour':tourOpen();break;
     case 'bBack':select(null);break;
     case 'bNew':openModal();break;
     case 'nCancel':$('#modal').hidden=true;break;
@@ -825,7 +891,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&linking){stopLink();return}
   if(e.key==='Escape'){if(!$('#modal').hidden)$('#modal').hidden=true;else if(typing)document.activeElement.blur();else if(sel)select(null);app.classList.remove('showL','showR');return}
   if(typing)return;
-  if(e.key==='/'){e.preventDefault();(innerWidth<=600?(app.classList.add('showL'),$('#q2')):$('#q')).focus()}
+  if(e.key==='/'){e.preventDefault();go('proj');$('#q2').focus()}
   if(e.key==='n'||e.key==='N'){e.preventDefault();openModal()}
 });
 document.addEventListener('focusout',()=>{if(ART&&pubT){clearTimeout(pubT);pubT=setTimeout(pub,900)}});
@@ -988,9 +1054,9 @@ function netTick(){
 }
 function netFit(now){if(!NN.length)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const n of NN){x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y)}
   const W=net.clientWidth||600,H=net.clientHeight||500,k=Math.min(2.2,Math.max(.12,.86*Math.min(W/(x1-x0+90),(H-120)/(y1-y0+90))));const t={x:-(x0+x1)/2*k,y:-(y0+y1)/2*k,k};if(now)NV=t;else NVT=t}
-function netZoom(f,sx,sy){const W=net.clientWidth,H=net.clientHeight;if(sx==null){sx=W/2;sy=H/2}const w=toW(sx,sy),k=Math.min(6,Math.max(.12,NV.k*f));NV.k=k;NV.x=sx-W/2-w.x*k;NV.y=sy-H/2-nOffY()-w.y*k;NVT=null}
+function netZoom(f,sx,sy){const W=net.clientWidth,H=net.clientHeight;if(sx==null){sx=W/2;sy=H/2}const w=toW(sx,sy),k=Math.min(6,Math.max(.12,NV.k*f));NV.k=k;NV.x=sx-W/2-dOffX()-w.x*k;NV.y=sy-H/2-nOffY()-w.y*k;NVT=null}
 function netFocus(id){const n=NN[nIdx['p:'+id]];if(!n)return;const k=Math.max(NV.k,1.1);NVT={x:-n.x*k,y:-n.y*k,k}}
-function toW(sx,sy){const W=net.clientWidth,H=net.clientHeight;return{x:(sx-W/2-NV.x)/NV.k,y:(sy-H/2-NV.y-nOffY())/NV.k}}
+function toW(sx,sy){const W=net.clientWidth,H=net.clientHeight;return{x:(sx-W/2-NV.x-dOffX())/NV.k,y:(sy-H/2-NV.y-nOffY())/NV.k}}
 function nPick(sx,sy){const w=toW(sx,sy);let best=null,bd=1e9;for(const n of NN){const d=Math.hypot(n.x-w.x,n.y-w.y),lim=Math.max(n.r,3/NV.k)+(nPtrs.size||matchMedia('(pointer:coarse)').matches?14:7)/NV.k;if(d<lim&&d<bd){bd=d;best=n}}return best}
 const STARS=(()=>{const r=rng(5),a=[];for(let i=0;i<260;i++)a.push({x:r(),y:r(),p:.04+r()*.14,s:r()<.1?1.6:.5+r()*.8,b:.15+r()*.5,ph:r()*6.28});return a})();
 const GLOW={};function glow(col){if(GLOW[col])return GLOW[col];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,rgba(col,.9));gr.addColorStop(.25,rgba(col,.35));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.fillRect(0,0,64,64);return GLOW[col]=c}
@@ -1003,7 +1069,7 @@ function netDraw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   const tt0=performance.now()/1000;
   for(const s of STARS){const x=((s.x*W+NV.x*s.p)%W+W)%W,y=((s.y*H+NV.y*s.p)%H+H)%H,b=s.b*(reduce?1:.75+.25*Math.sin(tt0*1.3+s.ph));ctx.fillStyle=`rgba(170,195,255,${b})`;ctx.fillRect(x,y,s.s,s.s)}
-  ctx.translate(W/2+NV.x,H/2+NV.y+nOffY());ctx.scale(NV.k,NV.k);
+  ctx.translate(W/2+NV.x+dOffX(),H/2+NV.y+nOffY());ctx.scale(NV.k,NV.k);
   const hot=nHot||(sel&&nIdx['p:'+sel]!=null?'p:'+sel:null),hs=new Set();
   if(hot){hs.add(hot);for(const l of NL){if(l.s.id===hot)hs.add(l.t.id);if(l.t.id===hot)hs.add(l.s.id)}}
   const lw=Math.max(.6,st.width)/NV.k;ctx.lineWidth=lw;
@@ -1030,7 +1096,7 @@ function netDraw(){
     ctx.fillText(txt,n.x,n.y+Math.max(n.r,2.2/NV.k)+4/NV.k);if(n.kind==='a')ctx.font=`500 ${fs}px Inter,system-ui,sans-serif`;
   }
 }
-function netLoop(){requestAnimationFrame(netLoop);if(MODE!=='rede'||document.hidden)return;
+function netLoop(){requestAnimationFrame(netLoop);if(MODE!=='rede'||document.hidden||SCR!=='mente')return;
   const breathe=S.settings.net.anim&&!reduce;if(breathe&&!nDrag&&nAlpha<.02){nAlpha=.02;for(const n of NN)if(n.kind!=='t'){n.vx+=(Math.random()-.5)*.06;n.vy+=(Math.random()-.5)*.06}}
   if(nAlpha>.004||nDrag){netTick();nAlpha+=((nDrag?.3:0)-nAlpha)*.02}
   if(NVT){NV.x+=(NVT.x-NV.x)*.14;NV.y+=(NVT.y-NV.y)*.14;NV.k+=(NVT.k-NV.k)*.14;if(Math.abs(NVT.x-NV.x)+Math.abs(NVT.y-NV.y)<.5&&Math.abs(NVT.k-NV.k)<.002)NVT=null}
@@ -1070,7 +1136,7 @@ let morph=null;
 function morphTargets(){
   if(!brain)return;const U=brain.geometry.attributes.aU,UC=brain.geometry.attributes.aUC,N=U.count,W=stage.clientWidth,H=stage.clientHeight;
   G.updateMatrixWorld();cam.updateMatrixWorld();const inv=new THREE.Matrix4().copy(G.matrixWorld).invert(),v=new THREE.Vector3(),c=new THREE.Color(),r=rng(41);
-  const sx=x=>W/2+NV.x+x*NV.k,sy=y=>H/2+NV.y+nOffY()+y*NV.k;
+  const sx=x=>W/2+NV.x+dOffX()+x*NV.k,sy=y=>H/2+NV.y+nOffY()+y*NV.k;
   const pts=[];for(const n of NN){const w=n.kind==='t'?1:n.kind==='p'?3+n.deg:4+n.deg;pts.push({x:sx(n.x),y:sy(n.y),w,col:n.col,rad:Math.max(2,n.r*NV.k)})}
   let tw=0;for(const q of pts)tw+=q.w;
   for(let i=0;i<N;i++){let x,y,col;
@@ -1103,21 +1169,20 @@ requestAnimationFrame(netLoop);
 /* tour */
 let TI=0,tourDemo=false,tourPrev=null;
 const TOUR=[
- {t:'Bem-vindo à Mente',p:'Cada projeto, estudo ou ideia vira um ponto de luz, e as ligações entre eles formam a sua rede de ideias. Esta é uma mente de exemplo. Em um minuto você aprende a montar a sua.',dim:.25,dock:'bottom',pre(){if(tourPrev==null)tourPrev=MODE;if(!S.projects.length&&!DEMO){enterDemo();tourDemo=true}if(MODE!=='rede'&&!morph)setMode('rede')}},
- {s:'#stage',t:'Esta é a sua mente',p:()=>MODE==='rede'?'Cada ponto é um projeto ou passo, e as linhas são as ligações. Arraste o fundo para mover, arraste um ponto para puxá-lo e use a rolagem (ou dois dedos) para aproximar. Projetos parados há muito tempo vão apagando.':'Cada ponto brilhante é um projeto. Arraste para girar e use a rolagem do mouse (ou dois dedos) para aproximar. Projetos parados há muito tempo vão apagando, como lembranças.',dim:.45,pre(){if(sel)select(null)}},
- {s:'#bNew',t:'Criar um projeto',p:'Toque aqui para criar um projeto novo: dê um nome, escolha a área e ele acende no cérebro.'},
+ {t:'Bem-vindo à Mente',p:'Cada projeto, estudo ou ideia vira um ponto de luz, e as ligações entre eles formam a sua rede de ideias. Esta é uma mente de exemplo. Em um minuto você aprende a montar a sua.',dim:.25,dock:'bottom',pre(){go('mente');if(tourPrev==null)tourPrev=MODE;if(!S.projects.length&&!DEMO){enterDemo();tourDemo=true}if(MODE!=='rede'&&!morph)setMode('rede')}},
+ {s:'#stage',t:'Tela Mente',p:()=>MODE==='rede'?'Aqui você vê tudo de uma vez. Cada ponto é um projeto ou passo, e as linhas são as ligações. Arraste para mover, puxe um ponto com o dedo ou o mouse e use a rolagem (ou dois dedos) para aproximar.':'Aqui você vê tudo de uma vez. Cada ponto brilhante é um projeto. Arraste para girar e use a rolagem (ou dois dedos) para aproximar.',dim:.45,pre(){go('mente');if(sel)select(null)}},
  {s:'#fCap',t:'Despejar um pensamento',p:'Sem tempo para organizar? Escreva ou fale qualquer coisa aqui, tipo "preciso revisar o relatório". A Mente sugere em qual projeto guardar e você só confirma.'},
- {s:'#left',t:'Seus projetos',p:'Todos os projetos ficam aqui, separados por área, com o progresso de cada um. A busca acha qualquer coisa: nome, passo ou anotação.',pre(){if(mob())app.classList.add('showL')},post(){app.classList.remove('showL')}},
- {s:'#right',t:'Dentro de um projeto',p:'Ao tocar num projeto, este painel mostra os próximos passos, o progresso e as anotações. Para ligar dois projetos, use "Conectar" ou escreva [[Nome do projeto]] nas anotações.',pre(){const p=S.projects.find(x=>x.tasks.length>1)||S.projects[0];if(p)select(p.id);if(mob())app.classList.add('showR')},post(){select(null);app.classList.remove('showR')}},
- {s:'#zmode',t:'Cérebro ou rede',p:'Este botão troca a visão. A rede mostra suas ideias como no Obsidian: quem tem mais ligações fica maior. Experimente agora.',btn:['Trocar a visão',()=>{setMode(MODE==='rede'?'cerebro':'rede')}]},
- {s:'#legend',t:'Filtrar por área',p:'Toque numa área para destacar só os projetos dela. Toque de novo para ver tudo.'},
- {s:'#ztl',t:'Linha do tempo',p:'Volte no tempo e veja como sua mente era semanas atrás. Bom para perceber o que cresceu e o que ficou esquecido.'},
- {s:'#bHelp',t:'Sempre que precisar',p:'Este botão abre o tour de novo. Seus dados ficam só neste aparelho; em Ajustes dá para baixar um backup.'},
- {t:'Pronto!',p:'Agora é com você. Quer começar a sua mente ou continuar explorando o exemplo?',end:true}
+ {s:'#zmode',t:'Cérebro ou rede',p:'Este botão troca a visão entre o cérebro e a rede de ideias. Experimente agora.',btn:['Trocar a visão',()=>{setMode(MODE==='rede'?'cerebro':'rede')}]},
+ {s:'#stage',t:'Dentro de um projeto',p:'Ao tocar num ponto, o projeto abre ao lado: próximos passos, progresso, anotações e ligações. Para ligar dois projetos, use "Conectar" ou escreva [[Nome do projeto]] nas anotações.',dim:.3,pre(){const p=S.projects.find(x=>x.tasks.length>1)||S.projects[0];if(p)select(p.id)},post(){select(null)},target:()=>$('#right')},
+ {s:'#navNew',t:'Novo projeto',p:'Este botão cria um projeto: dê um nome, escolha a área e ele acende na sua mente.'},
+ {s:'#scrHoje .scrw',t:'Tela Hoje',p:'O que fazer agora: seus próximos passos, os números da semana e os projetos que estão ficando esquecidos.',dim:.3,pre(){go('hoje')}},
+ {s:'#scrProj .scrw',t:'Tela Projetos',p:'Todos os projetos em cartões, separados por área, com busca por nome, passo ou anotação.',dim:.3,pre(){go('proj')}},
+ {s:'#scrAj .scrw',t:'Tela Ajustes',p:'Cores, visão preferida, áreas, backup dos seus dados e este tour de novo, quando quiser.',dim:.3,pre(){go('aj')},post(){go('mente')}},
+ {t:'Pronto!',p:'Agora é com você. Quer começar a sua mente ou continuar explorando o exemplo?',end:true,pre(){go('mente')}}
 ];
 function tourOpen(){TI=0;$('#tour').hidden=false;$('#modal').hidden=true;tourShow()}
-function tourClose(start){const s=TOUR[TI];if(s&&s.post)s.post();$('#tour').hidden=true;try{localStorage.setItem('mente:tour','1')}catch(e){}
-  const pm=tourPrev;tourPrev=null;if(start){if(DEMO)exitDemo();tourDemo=false;if(pm&&pm!==MODE)setMode(pm);openModal()}}
+function tourClose(start,keep){const s=TOUR[TI];if(s&&s.post)s.post();$('#tour').hidden=true;try{localStorage.setItem('mente:tour','1')}catch(e){}
+  const pm=tourPrev;tourPrev=null;if(start||(!keep&&tourDemo)){if(DEMO&&tourDemo)exitDemo();tourDemo=false;if(pm&&pm!==MODE)setMode(pm);if(start)openModal()}if(keep)tourDemo=false}
 function tourGo(d){const s=TOUR[TI];if(s&&s.post)s.post();TI=Math.max(0,Math.min(TOUR.length-1,TI+d));tourShow()}
 function tourShow(){
   const s=TOUR[TI];if(s.pre)s.pre();
@@ -1130,7 +1195,7 @@ function tourShow(){
 }
 function tourPlace(){
   if($('#tour').hidden)return;const s=TOUR[TI],hole=$('#tHole'),c=$('#tCard'),vw=innerWidth,vh=innerHeight,pad=6;
-  const el=s.s&&$(s.s);let r=el&&el.getBoundingClientRect();
+  const el=s.target?s.target():s.s&&$(s.s);let r=el&&el.getBoundingClientRect();
   const keepShadow=hole.style.boxShadow;
   if(!r||r.width<2||r.height<2||r.right<0||r.left>vw){hole.style.cssText=`left:${vw/2}px;top:${vh/2}px;width:0;height:0`;hole.style.boxShadow=keepShadow;c.style.left=(vw-c.offsetWidth)/2+'px';c.style.top=(s.dock==='bottom'?vh-c.offsetHeight-24:Math.max(12,(vh-c.offsetHeight)/2))+'px';return}
   const x=Math.max(4,r.left-pad),y=Math.max(4,r.top-pad),w=Math.min(vw-8,r.width+pad*2),hh=Math.min(vh-8,r.height+pad*2);
@@ -1147,14 +1212,14 @@ function tourPlace(){
 addEventListener('resize',()=>tourPlace());
 $('#tour').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
   if(id==='tNext')tourGo(1);else if(id==='tBack')tourGo(-1);else if(id==='tSkip')tourClose(false);
-  else if(id==='tStart')tourClose(true);else if(id==='tKeep')tourClose(false);else if(id==='tTry'){TOUR[TI].btn[1]();setTimeout(tourPlace,200)}});
+  else if(id==='tStart')tourClose(true);else if(id==='tKeep')tourClose(false,true);else if(id==='tTry'){TOUR[TI].btn[1]();setTimeout(tourPlace,200)}});
 document.addEventListener('keydown',e=>{if($('#tour').hidden)return;if(e.key==='Escape'){e.stopImmediatePropagation();tourClose(false)}else if(e.key==='ArrowRight'&&!TOUR[TI].end)tourGo(1);else if(e.key==='ArrowLeft')tourGo(-1)},true);
 $('#bHelp').onclick=tourOpen;
 
 /* boot */
 try{const v=JSON.parse(sessionStorage.getItem('mente:view')||'null');if(v){sessionStorage.removeItem('mente:view');if(v.sel&&proj(v.sel))sel=v.sel;if(v.tab)tab=v.tab;if(V&&v.rx!=null){V.rx=V.rxT=v.rx;V.ry=V.ryT=v.ry;V.d=V.dT=v.d;if(sel){V.gy=V.gyT=0;V.fk=1}}}}catch(e){}
 if(MODE==='rede'){stage.classList.add('rede');$('#zmode').classList.add('on');$('#zmode').title='Ver como cérebro'}
-makeBrain();buildGraph();if(MODE==='rede')buildNet();renderLabels();renderList();renderLegend();renderPane();renderBar();resize();
+makeBrain();buildGraph();if(MODE==='rede')buildNet();renderLabels();$('#empty').hidden=!!S.projects.length;renderList();renderLegend();renderPane();renderBar();resize();
 if(sel&&NP[sel])uB.uFocus.value&&uB.uFocus.value.copy(NP[sel]);
 if(R)requestAnimationFrame(loop);
 try{if(!localStorage.getItem('mente:tour')&&!S.projects.length)setTimeout(tourOpen,900)}catch(e){}
