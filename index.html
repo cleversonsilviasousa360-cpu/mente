@@ -150,6 +150,22 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 .mbox select{height:40px;border-radius:9px;border:1px solid var(--ln);background:var(--p2);padding:0 8px;font-size:16px;color:var(--ink)}
 .mact{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 #shade{display:none}
+.hb{width:36px;height:36px;border-radius:50%;border:1px solid var(--ln);background:var(--p2);color:var(--mu);font:700 16px Sora,Inter,sans-serif;display:grid;place-items:center;flex:none}
+.hb:hover{color:var(--ink);border-color:#2d3c63}
+#tour{position:fixed;inset:0;z-index:40}
+#tour[hidden]{display:none}
+#tHole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(2,4,10,.74),0 0 0 2px rgba(95,208,255,.7),0 0 30px rgba(95,208,255,.35);transition:all .35s ease;pointer-events:none}
+#tCard{position:fixed;width:min(350px,calc(100vw - 24px));background:var(--p1);border:1px solid #2a3961;border-radius:16px;padding:18px 18px 14px;box-shadow:0 20px 60px rgba(0,0,0,.6);transition:top .35s ease,left .35s ease}
+#tCard h2{font-size:20px;margin:0 0 6px}
+#tCard p{margin:0 0 14px;color:#c9d4ec;font-size:15px;line-height:1.5}
+#tCard .tn{font-size:12px;color:var(--mu);margin-bottom:6px;display:flex;gap:4px;align-items:center}
+#tCard .tn i{width:6px;height:6px;border-radius:50%;background:var(--ln)}
+#tCard .tn i.on{background:var(--hi);width:16px;border-radius:3px}
+.tact{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tact .sp{flex:1}
+.tskip{border:0;background:none;color:var(--mu);font-size:13px;padding:8px 4px}
+.ttry{margin:-4px 0 14px}
+@media(prefers-reduced-motion:reduce){#tHole,#tCard{transition:none}}
 .dsearch{display:none;position:relative;margin:0 0 12px}
 .dsearch input{width:100%;height:40px;border-radius:10px;border:1px solid var(--ln);background:var(--p2);padding:0 12px 0 36px;font-size:16px}
 .dsearch svg{position:absolute;left:11px;top:12px;width:16px;height:16px;color:var(--mu)}
@@ -268,7 +284,8 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
     <div class="brand"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="13" r="9" stroke="#5fd0ff" stroke-width="2" opacity=".9"/><path d="M16 22v8M11 9c2 2 8 2 10 0M10 14c3 2 9 2 12 0" stroke="#5fd0ff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><circle cx="20" cy="10" r="2.2" fill="#ffb547"/></svg><b>Mente</b></div>
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar na mente" autocomplete="off" aria-label="Buscar projetos"></label>
     <div class="sp"></div>
-    <button class="btn pri" id="bNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Novo neurônio</span></button>
+    <button class="btn pri" id="bNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Novo projeto</span></button>
+    <button class="hb" id="bHelp" aria-label="Como usar" title="Como usar">?</button>
     <button class="ib" id="bR" aria-label="Painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/></svg></button>
   </header>
   <aside id="left"><label class="dsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q2" type="search" placeholder="Buscar na mente" autocomplete="off" aria-label="Buscar projetos"></label><div id="list"></div></aside>
@@ -295,9 +312,10 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
   <footer id="bar"></footer>
   <div id="shade"></div>
 </div>
+<div id="tour" hidden data-m><div id="tHole"></div><div id="tCard" role="dialog" aria-modal="true" aria-labelledby="tTitle"></div></div>
 <div id="modal" hidden data-m>
   <form class="mbox" id="fNew">
-    <h2>Novo neurônio</h2>
+    <h2>Novo projeto</h2>
     <p class="lead">Um projeto, ideia ou frente de trabalho. Ele acende na região da área escolhida.</p>
     <label>Nome<input class="f" id="nName" required maxlength="80" autocomplete="off"></label>
     <label>Área<select id="nArea"></select></label>
@@ -622,7 +640,7 @@ function paneWelcome(){
   <div class="nx" style="grid-template-columns:28px minmax(0,1fr)"><b>3</b><div>O que fica parado vai apagando. Reavive antes de esquecer.</div></div>
   <h3>Como você quer ver sua mente?</h3><div class="seg"><button data-mode="cerebro" class="${MODE==='cerebro'?'on':''}">Cérebro</button><button data-mode="rede" class="${MODE==='rede'?'on':''}">Rede de ideias</button></div>
   <p class="note" style="margin-top:6px">Dá para trocar quando quiser pelo botão ao lado do zoom.</p>
-  <div class="add" style="margin-top:16px;flex-wrap:wrap"><button class="go" id="bFirst">Acender meu primeiro neurônio</button><button class="btn" id="bEx">Ver uma mente de exemplo</button></div>
+  <div class="add" style="margin-top:16px;flex-wrap:wrap"><button class="go" id="bTour">Fazer o tour (1 minuto)</button><button class="btn" id="bFirst">Criar meu primeiro projeto</button><button class="btn" id="bEx">Ver uma mente de exemplo</button></div>
   <p class="note">Seus dados ficam salvos só neste aparelho. Ninguém mais vê.</p>`;
 }
 function paneOverview(){
@@ -729,6 +747,7 @@ document.addEventListener('click',e=>{
     case 'nFit':netFit();break;
     case 'nReset':S.settings.net=Object.assign({},NETDEF);renderNetPanel();buildNet();nAlpha=1;save();break;
     case 'bFirst':openModal();break;
+    case 'bTour':tourOpen();break;
     case 'bEx':case 'bEx2':enterDemo();break;
     case 'bDemoX':exitDemo();break;
     case 'bExClr':exitDemo();break;
@@ -1079,12 +1098,64 @@ $('#zmode').onclick=()=>{setMode(MODE==='rede'?'cerebro':'rede');if(!sel&&tab===
 new ResizeObserver(()=>{if(MODE==='rede')netDraw()}).observe(stage);
 requestAnimationFrame(netLoop);
 
+/* tour */
+let TI=0,tourDemo=false,tourPrev=null;
+const TOUR=[
+ {t:'Bem-vindo à Mente',p:'Cada projeto, estudo ou ideia vira um ponto de luz, e as ligações entre eles formam a sua rede de ideias. Esta é uma mente de exemplo. Em um minuto você aprende a montar a sua.',dim:.25,dock:'bottom',pre(){if(tourPrev==null)tourPrev=MODE;if(!S.projects.length&&!DEMO){enterDemo();tourDemo=true}if(MODE!=='rede'&&!morph)setMode('rede')}},
+ {s:'#stage',t:'Esta é a sua mente',p:()=>MODE==='rede'?'Cada ponto é um projeto ou passo, e as linhas são as ligações. Arraste o fundo para mover, arraste um ponto para puxá-lo e use a rolagem (ou dois dedos) para aproximar. Projetos parados há muito tempo vão apagando.':'Cada ponto brilhante é um projeto. Arraste para girar e use a rolagem do mouse (ou dois dedos) para aproximar. Projetos parados há muito tempo vão apagando, como lembranças.',dim:.45,pre(){if(sel)select(null)}},
+ {s:'#bNew',t:'Criar um projeto',p:'Toque aqui para criar um projeto novo: dê um nome, escolha a área e ele acende no cérebro.'},
+ {s:'#fCap',t:'Despejar um pensamento',p:'Sem tempo para organizar? Escreva ou fale qualquer coisa aqui, tipo "preciso revisar o relatório". A Mente sugere em qual projeto guardar e você só confirma.'},
+ {s:'#left',t:'Seus projetos',p:'Todos os projetos ficam aqui, separados por área, com o progresso de cada um. A busca acha qualquer coisa: nome, passo ou anotação.',pre(){if(mob())app.classList.add('showL')},post(){app.classList.remove('showL')}},
+ {s:'#right',t:'Dentro de um projeto',p:'Ao tocar num projeto, este painel mostra os próximos passos, o progresso e as anotações. Para ligar dois projetos, use "Conectar" ou escreva [[Nome do projeto]] nas anotações.',pre(){const p=S.projects.find(x=>x.tasks.length>1)||S.projects[0];if(p)select(p.id);if(mob())app.classList.add('showR')},post(){select(null);app.classList.remove('showR')}},
+ {s:'#zmode',t:'Cérebro ou rede',p:'Este botão troca a visão. A rede mostra suas ideias como no Obsidian: quem tem mais ligações fica maior. Experimente agora.',btn:['Trocar a visão',()=>{setMode(MODE==='rede'?'cerebro':'rede')}]},
+ {s:'#legend',t:'Filtrar por área',p:'Toque numa área para destacar só os projetos dela. Toque de novo para ver tudo.'},
+ {s:'#ztl',t:'Linha do tempo',p:'Volte no tempo e veja como sua mente era semanas atrás. Bom para perceber o que cresceu e o que ficou esquecido.'},
+ {s:'#bHelp',t:'Sempre que precisar',p:'Este botão abre o tour de novo. Seus dados ficam só neste aparelho; em Ajustes dá para baixar um backup.'},
+ {t:'Pronto!',p:'Agora é com você. Quer começar a sua mente ou continuar explorando o exemplo?',end:true}
+];
+function tourOpen(){TI=0;$('#tour').hidden=false;$('#modal').hidden=true;tourShow()}
+function tourClose(start){const s=TOUR[TI];if(s&&s.post)s.post();$('#tour').hidden=true;try{localStorage.setItem('mente:tour','1')}catch(e){}
+  const pm=tourPrev;tourPrev=null;if(start){if(DEMO)exitDemo();tourDemo=false;if(pm&&pm!==MODE)setMode(pm);openModal()}}
+function tourGo(d){const s=TOUR[TI];if(s&&s.post)s.post();TI=Math.max(0,Math.min(TOUR.length-1,TI+d));tourShow()}
+function tourShow(){
+  const s=TOUR[TI];if(s.pre)s.pre();
+  const c=$('#tCard'),dots=TOUR.map((_,i)=>`<i class="${i===TI?'on':''}"></i>`).join('');
+  c.innerHTML=`<div class="tn">${dots}<span style="margin-left:6px">${TI+1} de ${TOUR.length}</span></div><h2 id="tTitle">${esc(s.t)}</h2><p>${esc(typeof s.p==='function'?s.p():s.p)}</p>${s.btn?`<div class="ttry"><button class="btn" id="tTry">${esc(s.btn[0])}</button></div>`:''}
+  <div class="tact">${s.end?`<button class="go" id="tStart">Começar a minha mente</button><button class="btn" id="tKeep">Explorar o exemplo</button>`:`${TI?'<button class="btn" id="tBack">Voltar</button>':''}<button class="tskip" id="tSkip">Pular tour</button><span class="sp"></span><button class="go" id="tNext">${TI===0?'Começar':'Próximo'}</button>`}</div>`;
+  $('#tHole').style.boxShadow=`0 0 0 9999px rgba(2,4,10,${s.dim??.74}),0 0 0 2px rgba(95,208,255,${s.s?.7:0}),0 0 30px rgba(95,208,255,${s.s?.35:0})`;
+  setTimeout(tourPlace,s.pre?380:30);
+  const nb=c.querySelector('#tNext,#tStart');if(nb)nb.focus({preventScroll:true});
+}
+function tourPlace(){
+  if($('#tour').hidden)return;const s=TOUR[TI],hole=$('#tHole'),c=$('#tCard'),vw=innerWidth,vh=innerHeight,pad=6;
+  const el=s.s&&$(s.s);let r=el&&el.getBoundingClientRect();
+  const keepShadow=hole.style.boxShadow;
+  if(!r||r.width<2||r.height<2||r.right<0||r.left>vw){hole.style.cssText=`left:${vw/2}px;top:${vh/2}px;width:0;height:0`;hole.style.boxShadow=keepShadow;c.style.left=(vw-c.offsetWidth)/2+'px';c.style.top=(s.dock==='bottom'?vh-c.offsetHeight-24:Math.max(12,(vh-c.offsetHeight)/2))+'px';return}
+  const x=Math.max(4,r.left-pad),y=Math.max(4,r.top-pad),w=Math.min(vw-8,r.width+pad*2),hh=Math.min(vh-8,r.height+pad*2);
+  hole.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${hh}px`;hole.style.boxShadow=keepShadow;
+  const cw=c.offsetWidth,ch=c.offsetHeight,gap=14;let cx,cy;
+  if(vw<600){const mid=y+hh/2;c.style.left=(vw-cw)/2+'px';c.style.top=(mid>vh*.5?Math.max(12,Math.min(y-gap-ch,12+0)):vh-ch-12)+'px';if(mid>vh*.5&&y-gap-ch<12)c.style.top='12px';return}
+  if(y+hh+gap+ch<vh-8){cy=y+hh+gap;cx=x+w/2-cw/2}
+  else if(y-gap-ch>8){cy=y-gap-ch;cx=x+w/2-cw/2}
+  else if(x+w+gap+cw<vw-8){cx=x+w+gap;cy=y+hh/2-ch/2}
+  else if(x-gap-cw>8){cx=x-gap-cw;cy=y+hh/2-ch/2}
+  else{cx=(vw-cw)/2;cy=w*hh>vw*vh*.5?y+Math.min(hh*.12,60):vh-ch-12}
+  c.style.left=Math.max(12,Math.min(vw-cw-12,cx))+'px';c.style.top=Math.max(12,Math.min(vh-ch-12,cy))+'px';
+}
+addEventListener('resize',()=>tourPlace());
+$('#tour').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
+  if(id==='tNext')tourGo(1);else if(id==='tBack')tourGo(-1);else if(id==='tSkip')tourClose(false);
+  else if(id==='tStart')tourClose(true);else if(id==='tKeep')tourClose(false);else if(id==='tTry'){TOUR[TI].btn[1]();setTimeout(tourPlace,200)}});
+document.addEventListener('keydown',e=>{if($('#tour').hidden)return;if(e.key==='Escape'){e.stopImmediatePropagation();tourClose(false)}else if(e.key==='ArrowRight'&&!TOUR[TI].end)tourGo(1);else if(e.key==='ArrowLeft')tourGo(-1)},true);
+$('#bHelp').onclick=tourOpen;
+
 /* boot */
 try{const v=JSON.parse(sessionStorage.getItem('mente:view')||'null');if(v){sessionStorage.removeItem('mente:view');if(v.sel&&proj(v.sel))sel=v.sel;if(v.tab)tab=v.tab;if(V&&v.rx!=null){V.rx=V.rxT=v.rx;V.ry=V.ryT=v.ry;V.d=V.dT=v.d;if(sel){V.gy=V.gyT=0;V.fk=1}}}}catch(e){}
 if(MODE==='rede'){stage.classList.add('rede');$('#zmode').classList.add('on');$('#zmode').title='Ver como cérebro'}
 makeBrain();buildGraph();if(MODE==='rede')buildNet();renderLabels();renderList();renderLegend();renderPane();renderBar();resize();
 if(sel&&NP[sel])uB.uFocus.value&&uB.uFocus.value.copy(NP[sel]);
 if(R)requestAnimationFrame(loop);
+try{if(!localStorage.getItem('mente:tour')&&!S.projects.length)setTimeout(tourOpen,900)}catch(e){}
 const ph=()=>{capt.placeholder=innerWidth<=600?(DIC?'Fale ou escreva':'Escreva ou dite'):'Despeje um pensamento. A Mente organiza.'};ph();addEventListener('resize',ph);
 setGo(false);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
