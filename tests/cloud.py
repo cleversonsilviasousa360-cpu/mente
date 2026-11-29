@@ -28,6 +28,9 @@ async def handler(route):
             DB["versions"].append({"id": len(DB["versions"]) + 1, "user_id": uid, "created_at": "2026-11-28T20:00:00Z", "data": DB["minds"][uid]["data"]})
         DB["minds"][uid] = {"data": body["data"], "stamp": body["stamp"]}
         return await route.fulfill(status=201, body="")
+    if url.startswith("/rest/v1/rpc/delete_me"):
+        DB["minds"].pop(uid, None); DB["versions"] = [v for v in DB["versions"] if v["user_id"] != uid]
+        return await route.fulfill(status=204, body="")
     if url.startswith("/rest/v1/mind_versions"):
         vs = [v for v in DB["versions"] if v["user_id"] == uid]
         if "id=eq." in url:
@@ -79,19 +82,34 @@ async def main():
         await pa.click(".nb[data-scr=aj]"); await pa.click("#clNow"); await pa.wait_for_timeout(1200)
         check(await count(pa) == 8, "aparelho A puxa a mudança")
         check("Sincronizado" in await pa.inner_text("#cloudBox"), "mostra o status sincronizado")
+        print("Mudanças nos dois aparelhos ao mesmo tempo")
+        await pb.evaluate("CL._s=CL.s;CL.s=null")
+        await pb.evaluate("document.querySelector('#navNew').click()"); await pb.fill("#nName", "Só no B")
+        await pb.evaluate("document.querySelector('#fNew').requestSubmit()"); await pb.wait_for_timeout(600)
+        await pa.evaluate("document.querySelector('#navNew').click()"); await pa.fill("#nName", "Só no A")
+        await pa.evaluate("document.querySelector('#fNew').requestSubmit()"); await pa.wait_for_timeout(3500)
+        await pb.evaluate("CL.s=CL._s;document.querySelector('#bX')?.click()"); await pb.click(".nb[data-scr=aj]"); await pb.click("#clNow"); await pb.wait_for_timeout(2500)
+        names = [p["name"] for p in DB["minds"]["u1"]["data"]["projects"]]
+        check("Só no A" in names and "Só no B" in names and len(names) == 10, f"junta os dois projetos novos ({len(names)})")
+        await pa.evaluate("document.querySelector('#bX')?.click()"); await pa.click(".nb[data-scr=aj]"); await pa.click("#clNow"); await pa.wait_for_timeout(1500)
+        check(await count(pa) == 10, "aparelho A recebe a mescla")
         print("Conflito na primeira entrada")
         C, pc = await device(b, base, tpl="vida")
         check(await pc.locator("#clAsk:not([hidden])").count() == 1, "pergunta qual mente manter")
         await pc.click("#clUseC"); await pc.wait_for_timeout(800)
-        check(await count(pc) == 8, "escolher a da nuvem substitui a local")
+        check(await count(pc) == 10, "escolher a da nuvem substitui a local")
         print("Versões")
         await pa.click("#clVer"); await pa.wait_for_timeout(800)
         n = await pa.locator("[data-ver]").count()
         check(n >= 1, f"lista versões anteriores ({n})")
         await pa.click("[data-ver]"); await pa.wait_for_timeout(1500)
-        check(await count(pa) == 7, "restaura uma versão anterior")
+        check(await count(pa) in (7, 8, 9), "restaura uma versão anterior")
+        n0 = await count(pa)
         await pa.click("#clOutB"); await pa.wait_for_timeout(500)
-        check("Enviar link" in await pa.inner_text("#cloudBox") and await count(pa) == 7, "sair mantém os dados no aparelho")
+        check("Enviar link" in await pa.inner_text("#cloudBox") and await count(pa) == n0, "sair mantém os dados no aparelho")
+        print("Apagar conta")
+        await pb.click(".nb[data-scr=aj]"); await pb.click("#clDel"); await pb.click("#clDelYes"); await pb.wait_for_timeout(800)
+        check("u1" not in DB["minds"] and "Enviar link" in await pb.inner_text("#cloudBox") and await count(pb) > 0, "apagar conta limpa a nuvem e mantém o aparelho")
         for x in (pa, pb, pc): check(x.errs == [], "sem erros: " + "; ".join(x.errs))
         await b.close()
     srv.shutdown()

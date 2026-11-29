@@ -5,4 +5,6 @@ v = hashlib.sha1((root / "app.css").read_bytes() + (root / "app.js").read_bytes(
 h = root / "app.html"
 s = re.sub(r'(app\.(?:css|js))\?v=[0-9a-f]+', rf'\1?v={v}', h.read_text(encoding="utf-8"))
 h.write_text(s, encoding="utf-8")
+w = root / "sw.js"
+w.write_text(re.sub(r"const CACHE = 'mente-[^']+'", f"const CACHE = 'mente-{v}'", w.read_text(encoding="utf-8")), encoding="utf-8")
 print("versão", v)

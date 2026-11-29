@@ -411,3 +411,19 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 .ver{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
 .warn0{color:#ff9d9d;font-size:13px;margin:0}
 #cloudBox p{margin:0}
+.nagb{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.nagc{border-color:rgba(95,208,255,.35);background:linear-gradient(90deg,rgba(62,166,255,.12),rgba(62,166,255,.03))}
+.lnk{border:0;background:none;padding:0;color:#ff9d9d;font:inherit;cursor:pointer;text-decoration:underline}
+#cloudBox a{color:var(--hi)}
+.go.danger{background:#ff6b6b;color:#1a0505}
+.act2{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--ln)}
+.act2>div{display:grid;gap:6px}
+.act2 span{display:grid;gap:2px}
+.pdest{height:34px;font-size:13px;padding:0 8px}
+@media(max-width:600px){
+#toast{bottom:auto;top:calc(62px + env(safe-area-inset-top));transform:translate(-50%,-12px)}
+#toast.on{transform:translate(-50%,0)}
+body:has(#out .prev) #zoom{opacity:0;pointer-events:none}
+.ar select,.arow select{font-size:12px}
+}
+.nagc b{color:var(--hi)}

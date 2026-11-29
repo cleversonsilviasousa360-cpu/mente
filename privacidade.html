@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacidade · Mente</title>
+<meta name="theme-color" content="#04060c">
+<meta name="author" content="Cleverson Sousa Silva">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#04060c;--p1:#080c17;--ln:#1d2742;--ink:#e8eefb;--mu:#9aa9c8;--hi:#5fd0ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:48px 20px 80px}
+a{color:var(--hi)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:36px;font-size:15px}
+.top a{text-decoration:none}
+.logo{font:600 20px/1 Sora,system-ui,sans-serif;color:var(--ink)}
+h1{font:600 clamp(28px,5vw,38px)/1.15 Sora,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.date{color:var(--mu);margin:0 0 28px}
+.lead{font-size:18px;padding:16px 18px;border:1px solid var(--ln);border-radius:14px;background:var(--p1)}
+h2{font:600 20px/1.3 Sora,system-ui,sans-serif;margin:36px 0 8px}
+p,li{color:#cfd8ea}
+ul{padding-left:20px}
+li{margin:6px 0}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--ln);color:var(--mu);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><a class="logo" href="./">Mente</a><a href="app.html">Abrir o app</a></div>
+<h1>Política de privacidade</h1>
+<p class="date">Atualizada em 29 de novembro de 2026</p>
+
+<p class="lead">Resumo: a Mente funciona sem conta e guarda tudo no seu aparelho. Se você escolher entrar na nuvem, guardamos só o seu e-mail e a sua mente, para sincronizar entre aparelhos. Não há anúncios, não há rastreamento e nada é vendido.</p>
+
+<h2>O que fica no seu aparelho</h2>
+<p>Projetos, passos, anotações, prazos e ajustes ficam salvos no navegador do seu aparelho (armazenamento local e IndexedDB). Ninguém além de você tem acesso a eles. Se você limpar os dados do navegador, eles somem, por isso o app oferece backup em arquivo.</p>
+
+<h2>O que vai para a nuvem, se você entrar</h2>
+<p>O login na nuvem é opcional. Quando você entra, guardamos:</p>
+<ul>
+<li>seu endereço de e-mail, para enviar o link de acesso;</li>
+<li>uma cópia da sua mente (projetos, passos, anotações, áreas e ajustes);</li>
+<li>até 30 versões anteriores dela, para você poder voltar atrás.</li>
+</ul>
+<p>Esses dados ficam no Supabase, num servidor em São Paulo. O banco é configurado para que cada pessoa só consiga ler e alterar a própria mente.</p>
+
+<h2>O que não fazemos</h2>
+<ul>
+<li>Não mostramos anúncios.</li>
+<li>Não usamos ferramentas de rastreamento ou análise de comportamento.</li>
+<li>Não vendemos nem compartilhamos seus dados com ninguém.</li>
+<li>Não lemos o conteúdo da sua mente.</li>
+</ul>
+
+<h2>IA no aparelho</h2>
+<p>Se você ligar a IA local, o modelo é baixado uma vez para o seu aparelho e roda nele. O que você escreve para ela não sai do aparelho.</p>
+
+<h2>Serviços de terceiros</h2>
+<ul>
+<li><b>GitHub Pages</b> hospeda o site e pode registrar dados técnicos de acesso, como o endereço IP.</li>
+<li><b>Google Fonts</b> fornece as fontes do site; o navegador baixa as fontes dos servidores do Google.</li>
+<li><b>Supabase</b> guarda os dados da nuvem e envia o e-mail de acesso, apenas para quem entra na nuvem.</li>
+<li><b>Hugging Face</b> fornece o arquivo do modelo de IA, apenas para quem liga a IA local.</li>
+</ul>
+
+<h2>Como apagar seus dados</h2>
+<ul>
+<li><b>No aparelho:</b> em Ajustes, use "Apagar tudo e começar do zero".</li>
+<li><b>Na nuvem:</b> em Ajustes &gt; Nuvem, use "Apagar minha conta". Isso apaga seu e-mail, sua mente e todas as versões guardadas na nuvem, sem volta.</li>
+</ul>
+
+<h2>Contato</h2>
+<p>Dúvidas ou pedidos sobre seus dados: abra uma conversa em <a href="https://github.com/cleversonsilviasousa360-cpu/mente/issues">github.com/cleversonsilviasousa360-cpu/mente/issues</a>.</p>
+
+<h2>In English</h2>
+<p>Mente works without an account and keeps everything on your device. If you choose to sign in to the cloud, only your email and your mind (plus up to 30 previous versions) are stored on Supabase, in São Paulo, readable only by you. No ads, no tracking, nothing sold. You can delete your cloud account and all its data in Settings &gt; Cloud.</p>
+
+<footer>Mente, criado por Cleverson Sousa Silva.</footer>
+</main>
+</body>
+</html>
