@@ -30,4 +30,6 @@ python tests/smoke.py
 
 ## Dados
 
-Tudo fica no navegador (localStorage, com cópia no IndexedDB). Para levar a mente para outro aparelho, use Ajustes > Baixar backup e depois Restaurar backup no outro.
+Tudo fica no navegador (localStorage, com cópia no IndexedDB). Quem quiser pode entrar na nuvem em Ajustes > Nuvem: o login é por link no e-mail (Supabase) e a mente sincroniza entre aparelhos, com as últimas 30 versões guardadas. Cada pessoa só acessa os próprios dados (Row Level Security). Sem login, o backup em arquivo continua funcionando.
+
+`tests/cloud.py` testa a sincronização com um Supabase simulado.

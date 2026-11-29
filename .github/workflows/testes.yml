@@ -21,3 +21,5 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Testes de fumaça
         run: python tests/smoke.py
+      - name: Nuvem (Supabase simulado)
+        run: python tests/cloud.py

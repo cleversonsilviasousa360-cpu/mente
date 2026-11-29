@@ -400,3 +400,14 @@ input[type=range]{flex:1;accent-color:var(--hi);height:28px}
 #app.showR #right{transform:none}
 .sh .go span{display:inline}
 }
+#clAsk{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(2,4,10,.72);padding:16px}
+#clAsk[hidden]{display:none}
+.clbox{width:min(440px,100%);display:grid;gap:10px;padding:22px;border-radius:16px;background:var(--p1);border:1px solid var(--ln);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.clbox h3{margin:0;font-size:18px;color:var(--ink)}
+.clbox p{margin:0 0 6px;color:var(--mu);font-size:14px;line-height:1.45}
+.clopt{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--p2);color:var(--ink)}
+.clopt:hover{border-color:var(--hi)}.clopt span{color:var(--mu);font-size:13px}
+.vers{display:grid;gap:2px;max-height:240px;overflow:auto}
+.ver{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
+.warn0{color:#ff9d9d;font-size:13px;margin:0}
+#cloudBox p{margin:0}
