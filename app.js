@@ -1342,5 +1342,32 @@ if(window.claude&&window.claude.use){
       if(!listening&&reason&&!/stopped|hidden|ended|done|silence/i.test(reason))micMsg('O microfone parou ('+reason+').')});
   }).catch(()=>{});
 }
+/* Ponte para o Modo Stark (stark.js): o controle por gestos usa só estas funções. */
+window.menteAPI={
+  addText(o){Object.assign(EN,o)},tr:s=>TR(s),toast,
+  get screen(){return SCR},get mode(){return MODE},get sel(){return sel},
+  area:()=>(MODE==='rede'?net:stage).getBoundingClientRect(),
+  ready:()=>MODE==='rede'||!!(V&&R),
+  hover(x,y){if(MODE==='rede'){const h=nPick(x,y);nHot=h?h.id:null;return}if(!V||!R)return;const h=pick(x,y);if(h!==hov){hov=h;stage.classList.toggle('hov',!!h);buildGraph()}},
+  unhover(){if(MODE==='rede'){nHot=null;return}if(hov){hov=null;stage.classList.remove('hov');buildGraph()}},
+  click(x,y){
+    if(MODE==='rede'){const h=nPick(x,y);if(linking){finishLink(h&&h.kind!=='a'&&h.p?h.p.id:null);return}
+      if(!h){if(sel)select(null);return}if(h.kind==='a'){fArea=fArea===h.a.id?null:h.a.id;refresh();return}if(h.p)select(h.p.id);return}
+    if(!V||!R)return;const h=pick(x,y);if(linking)finishLink(h);else if(h)select(h);else if(sel)select(null)},
+  grab(x,y){if(MODE!=='rede')return null;const h=nPick(x,y);if(!h)return null;const w=toW(x,y);h.fx=h.x;h.fy=h.y;h.ox=h.x-w.x;h.oy=h.y-w.y;return h},
+  drag(dx,dy,node,x,y){
+    if(MODE==='rede'){if(node){const w=toW(x,y);node.fx=w.x+node.ox;node.fy=w.y+node.oy;nAlpha=Math.max(nAlpha,.3);return'Puxando o ponto'}NV.x+=dx;NV.y+=dy;NVT=null;return'Movendo'}
+    if(!V||!R)return'';V.ryT+=dx*.006;V.rxT=Math.max(-1.3,Math.min(1.3,V.rxT+dy*.006));hold=T+4;return'Girando'},
+  release(node){if(node){node.fx=null;node.fy=null}},
+  zoom(f,x,y){if(MODE==='rede'){netZoom(f,x,y);return}if(V&&R){V.dT=Math.min(10,Math.max(2,V.dT/f));hold=T+4}},
+  overview(){if(sel)select(null);else if(MODE==='rede')netFit();else if(V&&R)unfocus()},
+  /* usados pelos testes */
+  view:()=>({ryT:V?V.ryT:0,dT:V?V.dT:0,nx:NV.x,ny:NV.y,sel,mode:MODE,count:S.projects.length}),
+  targets(){const r=(MODE==='rede'?net:stage).getBoundingClientRect(),out=[];
+    if(MODE==='rede'){for(const n of NN)if(n.p){const x=n.x*NV.k+r.width/2+NV.x+dOffX(),y=n.y*NV.k+r.height/2+NV.y+nOffY();if(nPick(x,y)===n)out.push({id:n.p.id,x,y})}return out}
+    if(!V||!R)return out;for(const p of S.projects){if(!NP[p.id])continue;const s=scr(p.id);if(s.ok&&pick(s.x,s.y)===p.id)out.push({id:p.id,x:s.x,y:s.y})}return out},
+  empty:(x,y)=>MODE==='rede'?!nPick(x,y):!pick(x,y),
+  noSpin(){S.settings.spin=false},
+};
 }
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')&&location.hash!=='#vitrine')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

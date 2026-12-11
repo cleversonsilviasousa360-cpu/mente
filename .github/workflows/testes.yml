@@ -11,7 +11,7 @@ jobs:
         with:
           node-version: 20
       - name: Sintaxe do JavaScript
-        run: node --check app.js
+        run: node --check app.js && node --check stark.js
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -21,5 +21,7 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Testes de fumaça
         run: python tests/smoke.py
+      - name: Modo Stark (mãos simuladas)
+        run: python tests/stark.py
       - name: Nuvem (Supabase simulado)
         run: python tests/cloud.py

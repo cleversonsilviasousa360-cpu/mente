@@ -10,13 +10,15 @@ Todos os seus projetos num só cérebro. Cada projeto vira um neurônio, e dá p
 - `app.html`: o app (estrutura da página)
 - `app.css`: visual do app
 - `app.js`: lógica do app (Three.js/WebGL para o cérebro, Canvas 2D para a rede)
+- `stark.js`: Modo Stark, controle por gestos das mãos pela webcam (MediaPipe, roda no aparelho)
 - `manifest.webmanifest` e ícones: instalar como app no celular
 - `tests/smoke.py`: testes automáticos dos fluxos principais
-- `tools/stamp.py`: atualiza a versão de `app.css` e `app.js` no `app.html`
+- `tests/stark.py`: testes do Modo Stark com mãos simuladas (sem câmera)
+- `tools/stamp.py`: atualiza a versão de `app.css`, `app.js` e `stark.js` no `app.html`
 
 ## Publicação
 
-O GitHub Pages publica a branch `main`. Depois de mudar `app.css` ou `app.js`, rode `python tools/stamp.py` antes do commit, para o navegador baixar a versão nova.
+O GitHub Pages publica a branch `main`. Depois de mudar `app.css`, `app.js` ou `stark.js`, rode `python tools/stamp.py` antes do commit, para o navegador baixar a versão nova.
 
 ## Testes
 
@@ -27,6 +29,17 @@ pip install playwright
 python -m playwright install chromium
 python tests/smoke.py
 ```
+
+## Modo Stark
+
+O botão da mão, ao lado do zoom, liga a câmera e deixa controlar a mente com gestos, como um holograma:
+
+- **Pinça e arraste**: gira o cérebro, ou move a rede de ideias. Na rede, uma pinça em cima de um ponto puxa o ponto.
+- **Pinça rápida**: abre o projeto apontado.
+- **Duas pinças** (uma em cada mão): afastar as mãos aproxima, juntar afasta.
+- **Punho fechado** por meio segundo: volta à visão geral.
+
+A detecção das mãos (MediaPipe) é baixada só quando o modo é ligado e roda no aparelho. Nenhuma imagem sai dele. Funciona melhor no computador, com boa luz e a mão a uns 50 cm da câmera.
 
 ## Dados
 

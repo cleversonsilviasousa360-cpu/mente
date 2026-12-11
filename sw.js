@@ -1,13 +1,13 @@
 /* Mente: guarda o app no aparelho para abrir sem internet. */
-const CACHE = 'mente-066cf081';
+const CACHE = 'mente-12629387';
 const SHELL = ['./', './index.html', './app.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './vendor/three.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(async c => {
     await c.addAll(SHELL);
-    // Também guarda o app.css e o app.js da versão atual.
+    // Também guarda o app.css, o app.js e o stark.js da versão atual.
     const html = await (await c.match('./app.html')).text();
-    const extra = [...html.matchAll(/(?:href|src)="(app\.(?:css|js)\?v=[0-9a-f]+)"/g)].map(m => './' + m[1]);
+    const extra = [...html.matchAll(/(?:href|src)="((?:app\.(?:css|js)|stark\.js)\?v=[0-9a-f]+)"/g)].map(m => './' + m[1]);
     await c.addAll(extra);
   }).then(() => self.skipWaiting()));
 });
