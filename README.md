@@ -42,7 +42,7 @@ O botão da mão, ao lado do zoom, liga a câmera e deixa controlar a mente com 
 
 - **Mão aberta mais perto ou mais longe da câmera**: zoom no cérebro e na rede; no sistema nervoso, desmonta ou monta o corpo.
 
-Em aparelhos mais lentos, o Modo Stark mede a leitura das mãos e passa sozinho a ler uma mão só (bem mais rápido); os gestos de uma mão cobrem tudo. Ele também escolhe entre placa de vídeo e processador, o que for mais rápido no aparelho.
+O botão **1 mão / 2 mãos** na caixinha da câmera escolhe quantas mãos ler. Duas é o padrão; uma é bem mais rápida em aparelhos mais lentos, e os gestos de uma mão cobrem tudo. O Modo Stark também escolhe entre placa de vídeo e processador, o que for mais rápido no aparelho.
 
 Soltar a pinça no meio de um movimento rápido deixa o cérebro girando com embalo. A caixinha da câmera mostra quantos quadros por segundo estão sendo lidos.
 

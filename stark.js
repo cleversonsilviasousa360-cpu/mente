@@ -21,7 +21,11 @@ A.addText({
   'Movendo': 'Moving',
   'Puxando o ponto': 'Pulling the point',
   'Zoom': 'Zoom',
-  'Modo uma mão ligado para ficar mais rápido neste aparelho.': 'One-hand mode on to run faster on this device.',
+  '1 mão': '1 hand', '2 mãos': '2 hands',
+  'Lendo uma mão (mais rápido). Toque para ler duas.': 'Reading one hand (faster). Tap to read two.',
+  'Lendo duas mãos. Toque para ler só uma (mais rápido).': 'Reading two hands. Tap to read only one (faster).',
+  'Lendo uma mão: mais rápido.': 'Reading one hand: faster.',
+  'Lendo duas mãos: zoom com duas pinças e desmontar afastando as mãos.': 'Reading two hands: zoom with two pinches and take apart by spreading your hands.',
   'Mão aberta mais perto ou longe': 'Open hand closer or farther',
   '· zoom ou desmontar o corpo': '· zoom or take the body apart',
   'câmera': 'camera',
@@ -66,6 +70,8 @@ body.stark #stk{display:block}
 #stkCam{position:absolute;left:18px;bottom:84px;width:184px;border:1px solid rgba(95,208,255,.5);border-radius:12px;overflow:hidden;background:rgba(4,8,16,.85);box-shadow:0 0 22px rgba(60,170,255,.25)}
 #stkCam video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;transform:scaleX(-1);opacity:.55;filter:saturate(.3) brightness(1.1) hue-rotate(170deg)}
 #stkCam .st{font:600 11px/1.2 Sora,Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--hi);padding:7px 10px;display:flex;align-items:center;gap:7px}
+#stkCam .hb{pointer-events:auto;position:absolute;top:6px;right:6px;font:600 10px/1 Sora,Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--hi);background:rgba(4,10,20,.8);border:1px solid rgba(95,208,255,.5);border-radius:10px;padding:5px 8px;cursor:pointer}
+#stkCam .hb:hover{background:rgba(95,208,255,.18)}
 #stkCam .st i{width:7px;height:7px;border-radius:50%;background:var(--hi);box-shadow:0 0 8px var(--hi);animation:stkBlink 1.4s infinite}
 @keyframes stkBlink{50%{opacity:.25}}
 #stkHelp{position:absolute;left:50%;top:60px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:min(94%,720px);transition:opacity .6s}
@@ -93,9 +99,19 @@ box.id = 'stk';
 box.innerHTML = `<div class="scan"></div><canvas></canvas><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>
 <div id="stkHelp"><span><b>Pinça e arraste</b> · girar ou mover</span><span><b>Pinça rápida</b> · abrir o projeto</span><span><b>Mão aberta mais perto ou longe</b> · zoom ou desmontar o corpo</span><span class="two"><b>Duas pinças</b> · afastar ou aproximar</span><span><b>Punho fechado</b> · voltar à visão geral</span><span class="bd two"><b>Mãos abertas se afastando</b> · desmontar o corpo</span></div>
 <div id="stkMsg"></div>
-<div id="stkCam"><video playsinline muted></video><div class="st"><i></i><span>Modo Stark</span></div></div>`;
+<div id="stkCam"><video playsinline muted></video><div class="st"><i></i><span>Modo Stark</span></div><button class="hb" type="button"></button></div>`;
 document.body.appendChild(box);
 const cv = box.querySelector('canvas'), g = cv.getContext('2d'), video = box.querySelector('video');
+const hBtn = box.querySelector('#stkCam .hb');
+const hLabel = () => { const n = handsWanted(); hBtn.textContent = T_(n === 1 ? '1 mão' : '2 mãos'); hBtn.title = T_(n === 1 ? 'Lendo uma mão (mais rápido). Toque para ler duas.' : 'Lendo duas mãos. Toque para ler só uma (mais rápido).'); };
+hBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  const n = handsWanted() === 1 ? 2 : 1;
+  try { localStorage.setItem(HKEY, String(n)); localStorage.setItem(HKEY + '.fixo', '1'); } catch (er) {}
+  hLabel(); toast(n === 1 ? 'Lendo uma mão: mais rápido.' : 'Lendo duas mãos: zoom com duas pinças e desmontar afastando as mãos.');
+  if (engine === 'worker' && W) { CAL.done = true; swapTo(DIAG.delegate || prefDelegate(), true); }
+  else if (landmarker && landmarker.setOptions) landmarker.setOptions({ numHands: n }).catch?.(() => {});
+});
 const stTxt = box.querySelector('#stkCam .st span'), help = box.querySelector('#stkHelp'), msgEl = box.querySelector('#stkMsg');
 const T_ = s => A.tr(s), toast = m => A.toast(m);
 
@@ -422,7 +438,7 @@ function drawGestures(now) {
 let pendFrame = false, engine = '', W = null, busy = false, startT = 0, liteOn = false;
 // Calibração: mede a leitura na placa de vídeo e no processador e fica com a mais rápida neste aparelho.
 const DKEY = 'mente.stark.delegate', HKEY = 'mente.stark.hands';
-const handsWanted = () => { try { return +localStorage.getItem(HKEY) === 1 ? 1 : 2; } catch (e) { return 2; } };
+const handsWanted = () => { try { return localStorage.getItem(HKEY + '.fixo') === '1' && +localStorage.getItem(HKEY) === 1 ? 1 : 2; } catch (e) { return 2; } };
 const handsFixed = () => { try { return localStorage.getItem(HKEY + '.fixo') === '1'; } catch (e) { return false; } };
 const CAL = { n: 0, ms: [], tried: {}, done: false, swapping: false };
 const prefDelegate = () => { try { return localStorage.getItem(DKEY) || 'GPU'; } catch (e) { return 'GPU'; } };
@@ -446,7 +462,7 @@ function loadWorker(pref) {
 async function loadMain() {
   const { FilesetResolver, HandLandmarker } = await import(MP + '/vision_bundle.mjs');
   const files = await FilesetResolver.forVisionTasks(MP + '/wasm');
-  const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2,
+  const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: handsWanted(),
     minHandDetectionConfidence: .6, minHandPresenceConfidence: .6, minTrackingConfidence: .5 });
   try { landmarker = await HandLandmarker.createFromOptions(files, opts('GPU')); DIAG.delegate = 'GPU'; }
   catch (e) { landmarker = await HandLandmarker.createFromOptions(files, opts('CPU')); DIAG.delegate = 'CPU'; }
@@ -477,11 +493,6 @@ function calibrate(ms) {
   if (med <= 45 || CAL.tried[other] !== undefined) {   // rápido o bastante, ou já comparou os dois
     const best = CAL.tried[other] !== undefined && CAL.tried[other] < med ? other : DIAG.delegate;
     try { localStorage.setItem(DKEY, best); } catch (e) {}
-    const bestMs = Math.min(med, CAL.tried[other] ?? Infinity);
-    if (bestMs > 50 && handsWanted() === 2 && !handsFixed()) {   // pesado para duas mãos: passa a ler uma só
-      try { localStorage.setItem(HKEY, '1'); } catch (e) {}
-      CAL.tried = {}; swapTo(best, false); toast('Modo uma mão ligado para ficar mais rápido neste aparelho.'); return;
-    }
     if (best !== DIAG.delegate) swapTo(best, true); else CAL.done = true;
     return;
   }
@@ -546,7 +557,7 @@ async function start() {
     // Pede à webcam pelo menos 24 quadros por segundo (algumas reduzem com pouca luz).
     try { await stream.getVideoTracks()[0].applyConstraints({ width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { min: 24, ideal: 30 } }); } catch (e) { /* a câmera não aceita: segue como está */ }
     video.srcObject = stream; await video.play().catch(() => {});
-    on = true; document.body.classList.add('stark'); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
+    on = true; document.body.classList.add('stark'); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); hLabel();
     help.classList.remove('off'); clearTimeout(helpT); helpT = setTimeout(() => help.classList.add('off'), 12000);
     if (!raf) raf = requestAnimationFrame(tick);
     if (hasVFC && !vfc) vfc = video.requestVideoFrameCallback(onVideoFrame);
