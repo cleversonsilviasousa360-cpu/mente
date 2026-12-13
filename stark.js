@@ -109,8 +109,9 @@ hBtn.addEventListener('click', e => {
   const n = handsWanted() === 1 ? 2 : 1;
   try { localStorage.setItem(HKEY, String(n)); localStorage.setItem(HKEY + '.fixo', '1'); } catch (er) {}
   hLabel(); toast(n === 1 ? 'Lendo uma mão: mais rápido.' : 'Lendo duas mãos: zoom com duas pinças e desmontar afastando as mãos.');
-  if (engine === 'worker' && W) { CAL.done = true; swapTo(DIAG.delegate || prefDelegate(), true); }
-  else if (landmarker && landmarker.setOptions) landmarker.setOptions({ numHands: n }).catch?.(() => {});
+  DIAG.hands = n;
+  if (landmarker && landmarker.setOptions) { const pr = landmarker.setOptions({ numHands: n }); pr && pr.catch && pr.catch(() => {}); }
+  if (engine === 'worker' && W) useEngine('worker').catch(() => {});
 });
 const stTxt = box.querySelector('#stkCam .st span'), help = box.querySelector('#stkHelp'), msgEl = box.querySelector('#stkMsg');
 const T_ = s => A.tr(s), toast = m => A.toast(m);
@@ -466,12 +467,22 @@ async function loadMain() {
     minHandDetectionConfidence: .6, minHandPresenceConfidence: .6, minTrackingConfidence: .5 });
   try { landmarker = await HandLandmarker.createFromOptions(files, opts('GPU')); DIAG.delegate = 'GPU'; }
   catch (e) { landmarker = await HandLandmarker.createFromOptions(files, opts('CPU')); DIAG.delegate = 'CPU'; }
+  DIAG.mainDelegate = DIAG.delegate; DIAG.hands = handsWanted();
+}
+// Motores: 'main' (placa de vídeo direto na página) ou 'worker' (em paralelo). Em alguns navegadores a placa de vídeo
+// dentro do Worker é simulada e fica 5x mais lenta; a calibração mede e fica com o mais rápido.
+const EKEY = 'mente.stark.engine';
+const prefEngine = () => { try { return localStorage.getItem(EKEY) || 'main'; } catch (e) { return 'main'; } };
+async function useEngine(kind) {
+  if (kind === 'worker') { const nw = await loadWorker(prefDelegate()); if (W && W !== nw) W.terminate(); W = nw; }
+  else { if (!landmarker) await loadMain(); else DIAG.delegate = DIAG.mainDelegate; if (W) { W.terminate(); W = null; } }
+  engine = kind; DIAG.engine = kind; busy = false; pendFrame = false;
 }
 async function loadModel() {
   if (engine) return;
-  try { W = await loadWorker(prefDelegate()); engine = 'worker'; }
-  catch (e) { await loadMain(); engine = 'main'; }
-  DIAG.engine = engine;
+  const k = prefEngine();
+  try { await useEngine(k); }
+  catch (e) { await useEngine(k === 'main' ? 'worker' : 'main'); }
 }
 function onWorker(e) {
   const m = e.data; if (m.type !== 'res') return;
@@ -484,23 +495,23 @@ function onWorker(e) {
   if (pendFrame) { pendFrame = false; lastVT = -1; detect(); }   // quadro que chegou durante a leitura
 }
 function calibrate(ms) {
-  if (CAL.done || CAL.swapping || engine !== 'worker') return;
+  if (CAL.done || CAL.swapping || !engine) return;
   if (++CAL.n <= 12) return;                       // ignora o aquecimento
   CAL.ms.push(ms); if (CAL.ms.length < 25) return;
   const med = CAL.ms.slice().sort((a, b) => a - b)[12];
-  CAL.tried[DIAG.delegate] = med; CAL.ms = []; CAL.n = 0;
-  const other = DIAG.delegate === 'GPU' ? 'CPU' : 'GPU';
-  if (med <= 45 || CAL.tried[other] !== undefined) {   // rápido o bastante, ou já comparou os dois
-    const best = CAL.tried[other] !== undefined && CAL.tried[other] < med ? other : DIAG.delegate;
-    try { localStorage.setItem(DKEY, best); } catch (e) {}
-    if (best !== DIAG.delegate) swapTo(best, true); else CAL.done = true;
+  CAL.tried[engine] = Math.round(med); CAL.ms = []; CAL.n = 0;
+  const other = engine === 'main' ? 'worker' : 'main';
+  if (med <= 40 || CAL.tried[other] !== undefined) {   // rápido o bastante, ou já comparou os dois
+    const best = CAL.tried[other] !== undefined && CAL.tried[other] < med ? other : engine;
+    try { localStorage.setItem(EKEY, best); } catch (e) {}
+    if (best !== engine) swapTo(best, true); else CAL.done = true;
     return;
   }
   swapTo(other, false);
 }
-function swapTo(d, final) {
+function swapTo(kind, final) {
   CAL.swapping = true;
-  loadWorker(d).then(nw => { const old = W; W = nw; busy = false; old && old.terminate(); CAL.swapping = false; if (final) CAL.done = true; })
+  useEngine(kind).then(() => { CAL.swapping = false; if (final) CAL.done = true; })
     .catch(() => { CAL.swapping = false; CAL.done = true; });
 }
 function perfMark(t, ms) {
@@ -529,7 +540,7 @@ function detect() {
     const res = landmarker.detectForVideo(video, t);
     feed((res.landmarks || []).map((lm, i) => ({ lm, side: res.handedness?.[i]?.[0]?.categoryName || res.handednesses?.[i]?.[0]?.categoryName || 'h' + i })), t);
   } catch (e) { return; /* quadro perdido */ }
-  perfMark(t, performance.now() - t);
+  const dms = performance.now() - t; perfMark(t, dms); calibrate(dms);
 }
 const hasVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 function onVideoFrame(now) {

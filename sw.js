@@ -1,5 +1,5 @@
 /* Mente: guarda o app no aparelho para abrir sem internet. */
-const CACHE = 'mente-d0e761a4';
+const CACHE = 'mente-d7f105de';
 const SHELL = ['./', './index.html', './app.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './vendor/three.min.js'];
 
 self.addEventListener('install', e => {
