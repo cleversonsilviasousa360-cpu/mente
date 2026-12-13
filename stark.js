@@ -21,6 +21,8 @@ A.addText({
   'Movendo': 'Moving',
   'Puxando o ponto': 'Pulling the point',
   'Zoom': 'Zoom',
+  'câmera': 'camera',
+  'Luz baixa: a câmera está mandando poucos quadros. Acender a luz deixa tudo mais rápido.': 'Low light: the camera is sending few frames. Turning on a light makes everything faster.',
   'Desmontando': 'Taking apart',
   'Montando': 'Putting together',
   'Puxando a peça': 'Pulling the piece',
@@ -96,6 +98,9 @@ const T_ = s => A.tr(s), toast = m => A.toast(m);
 
 let on = false, landmarker = null, stream = null, raf = 0, vfc = 0, lastVT = -1, helpT = 0, msgT = 0, lastDraw = 0;
 const PERF = { fps: 0, last: 0, shown: 0 };
+const HD = {};
+const PEND = { dx: 0, dy: 0, part: false, z: 0, zx: 0, zy: 0, e: 0 };
+const CAM = { n: 0, t: 0, fps: 0 };
 const S_ = { hands: [], cur: null, pinch: null, zoomD: 0, openD: 0, fist0: 0, fistDone: false, lost: 0, mode: '', coast: null, fx: null, fy: null };
 
 /* Filtro "One Euro": parado fica firme (sem tremer), rápido fica solto (sem atraso). */
@@ -168,7 +173,7 @@ function feed(list, now) {
     const [a, b] = pinched, d = Math.hypot(a.px.x - b.px.x, a.px.y - b.px.y);
     if (S_.pinch) { releaseNode(S_.pinch); S_.pinch.zoomed = true; }
     S_.coast = null;
-    if (S_.zoomD) A.zoom(Math.pow(d / S_.zoomD, 1.3), (a.px.x + b.px.x) / 2, (a.px.y + b.px.y) / 2);
+    if (S_.zoomD) { PEND.z += 1.3 * Math.log(d / S_.zoomD); PEND.zx = (a.px.x + b.px.x) / 2; PEND.zy = (a.px.y + b.px.y) / 2; }
     S_.zoomD = d; S_.mode = 'Zoom'; status(hands.length); return;
   }
   S_.zoomD = 0;
@@ -178,8 +183,8 @@ function feed(list, now) {
   if (opens.length >= 2 && A.body() && !S_.pinch) {
     const [a, b] = opens, pa = toPx(a.lm[9], true, r), pb = toPx(b.lm[9], true, r), d = Math.hypot(pa.x - pb.x, pa.y - pb.y);
     S_.coast = null;
-    if (d < r.width * .1) { if (A.exploded() > .02 || S_.openD) A.explode(-2); S_.mode = 'Montando'; }
-    else if (S_.openD) { const dd = d - S_.openD; if (Math.abs(dd) > 1) { A.explode(dd / (r.width * .42)); S_.mode = dd > 0 ? 'Desmontando' : 'Montando'; } }
+    if (d < r.width * .1) { if (A.exploded() > .02 || S_.openD) { PEND.e = 0; A.explode(-2); } S_.mode = 'Montando'; }
+    else if (S_.openD) { const dd = d - S_.openD; if (Math.abs(dd) > 1) { PEND.e += dd / (r.width * .42); S_.mode = dd > 0 ? 'Desmontando' : 'Montando'; } }
     S_.openD = d; S_.palms = [pa, pb]; S_.cur = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 }; S_.fx = S_.fy = null;
     status(hands.length); return;
   }
@@ -201,7 +206,11 @@ function feed(list, now) {
     } else {
       const p = S_.pinch, dx = cx - p.x, dy = cy - p.y, ft = Math.max(8, now - p.lt); p.x = cx; p.y = cy; p.lt = now; p.moved += Math.abs(dx) + Math.abs(dy);
       p.vx = p.vx * .4 + (dx / ft) * .6; p.vy = p.vy * .4 + (dy / ft) * .6;   // px por ms, para a inércia
-      if (p.moved > 8 && !p.zoomed) S_.mode = (p.part >= 0 ? A.dragPart(dx, dy) : A.drag(dx, dy, p.node, cx, cy)) || S_.mode;
+      if (p.moved > 8 && !p.zoomed) {
+        if (p.node) S_.mode = A.drag(dx, dy, p.node, cx, cy) || S_.mode;   // ponto da rede segue a posição exata
+        else { if (PEND.part !== (p.part >= 0)) { PEND.dx = PEND.dy = 0; PEND.part = p.part >= 0; } PEND.dx += dx; PEND.dy += dy;
+          S_.mode = p.part >= 0 ? 'Puxando a peça' : A.mode === 'rede' ? 'Movendo' : 'Girando'; }
+      }
     }
   } else if (S_.pinch) {
     const p = S_.pinch, hadNode = !!p.node || p.part >= 0; S_.pinch = null; releaseNode(p);
@@ -216,7 +225,7 @@ function feed(list, now) {
 }
 function status(n) {
   const t = !n ? 'Mostre a mão para a câmera' : S_.mode || (n > 1 ? 'Duas mãos' : 'Mão detectada');
-  const f = PERF.shown ? ` · ${PERF.shown} fps` : '';
+  const f = PERF.shown ? ` · ${PERF.shown} fps` + (CAM.fps && CAM.fps < PERF.shown + 4 && CAM.fps < 24 ? ` (${T_('câmera')} ${CAM.fps})` : '') : '';
   if (stTxt.dataset.t !== t + f) { stTxt.dataset.t = t + f; stTxt.textContent = T_(t) + f; }
 }
 
@@ -232,6 +241,13 @@ function place() {
 }
 function draw(now) {
   const fdt = lastDraw ? Math.min(50, now - lastDraw) : 16; lastDraw = now;
+  // A câmera entrega poucos quadros; os movimentos são espalhados entre eles para a tela ficar fluida.
+  const span = Math.max(16, 1000 / (PERF.fps || 30)), f = Math.min(1, fdt / span);
+  if (A.screen === 'mente') {
+    if (PEND.dx || PEND.dy) { const dx = PEND.dx * f, dy = PEND.dy * f; PEND.dx -= dx; PEND.dy -= dy; PEND.part ? A.dragPart(dx, dy) : A.drag(dx, dy, null, 0, 0); if (Math.abs(PEND.dx) + Math.abs(PEND.dy) < .05) PEND.dx = PEND.dy = 0; }
+    if (PEND.z) { const z = PEND.z * f; PEND.z -= z; A.zoom(Math.exp(z), PEND.zx, PEND.zy); if (Math.abs(PEND.z) < 1e-4) PEND.z = 0; }
+    if (PEND.e) { const e = PEND.e * f; PEND.e -= e; A.explode(e); if (Math.abs(PEND.e) < 1e-4) PEND.e = 0; }
+  }
   if (S_.coast && !S_.pinch && A.screen === 'mente') {
     const c = S_.coast, k = Math.exp(-fdt / 320);
     A.drag(c.vx * fdt, c.vy * fdt, null, 0, 0);
@@ -243,8 +259,12 @@ function draw(now) {
   document.body.classList.toggle('stk-corpo', A.mode === 'corpo');
   if (A.mode === 'corpo') drawBody(now);
   g.lineCap = 'round';
+  const sm = 1 - Math.exp(-fdt / 38), seen = new Set();
   for (const h of S_.hands) {
-    const P = h.lm.map(p => toPx(p, false, r)), col = h.pinch ? '255,181,71' : '95,208,255', t = now / 1000;
+    const T0 = h.lm.map(p => toPx(p, false, r)), old = HD[h.side];
+    const P = old ? T0.map((q, i) => ({ x: old[i].x + (q.x - old[i].x) * sm, y: old[i].y + (q.y - old[i].y) * sm })) : T0;
+    HD[h.side] = P; seen.add(h.side);
+    const col = h.pinch ? '255,181,71' : '95,208,255', t = now / 1000;
     // Estrutura bem discreta, só para dar forma à mão.
     g.shadowBlur = 0; g.strokeStyle = `rgba(${col},.24)`; g.lineWidth = 1.1;
     g.beginPath(); for (const [a, b] of BONES) { g.moveTo(P[a].x, P[a].y); g.lineTo(P[b].x, P[b].y); } g.stroke();
@@ -267,9 +287,12 @@ function draw(now) {
     const near = Math.max(0, 1 - Math.hypot(P[4].x - P[8].x, P[4].y - P[8].y) / (pr * 4.6));
     if (near > .05) { g.strokeStyle = `rgba(${col},${.25 + near * .7})`; g.lineWidth = 1 + near * 2; g.beginPath(); g.moveTo(P[4].x, P[4].y); g.lineTo(P[8].x, P[8].y); g.stroke(); }
   }
+  for (const k in HD) if (!seen.has(k)) delete HD[k];
   drawGestures(now);
+  if (!S_.cur) S_.curD = null;
   if (S_.cur) {
-    const { x, y } = S_.cur, pz = !!S_.pinch || S_.mode === 'Zoom', t = now / 1000;
+    if (!S_.curD) S_.curD = { ...S_.cur }; else { S_.curD.x += (S_.cur.x - S_.curD.x) * sm; S_.curD.y += (S_.cur.y - S_.curD.y) * sm; }
+    const { x, y } = S_.curD, pz = !!S_.pinch || S_.mode === 'Zoom', t = now / 1000;
     const col = pz ? '255,181,71' : '95,208,255', rr = pz ? 11 : 17;
     g.shadowColor = `rgba(${col},1)`; g.shadowBlur = 18; g.strokeStyle = `rgba(${col},.95)`; g.lineWidth = 2;
     g.beginPath(); g.arc(x, y, rr, t * 2, t * 2 + 4.4); g.stroke();
@@ -419,7 +442,8 @@ function perfMark(t, ms) {
   PERF.last = t;
   if (!PERF.st || t - PERF.st > 1000) { PERF.st = t; PERF.shown = Math.round(PERF.fps); }
   // Se a leitura das mãos ficar lenta, alivia o desenho do cérebro enquanto o Modo Stark estiver ligado.
-  if (!liteOn && startT && t - startT > 3500 && PERF.fps && PERF.fps < 24 && A.lite) { liteOn = true; A.lite(true); }
+  // Só quando a culpa é da detecção, não da câmera (câmera lenta não melhora com menos partículas).
+  if (!liteOn && startT && t - startT > 3500 && PERF.fps && PERF.fps < 24 && (DIAG.detMs > 30 || (CAM.fps && CAM.fps - PERF.fps > 5)) && A.lite) { liteOn = true; A.lite(true); }
 }
 function detect() {
   if (!on || !engine || video.readyState < 2 || video.currentTime === lastVT || A.screen !== 'mente') return;
@@ -440,7 +464,12 @@ function detect() {
   perfMark(t, performance.now() - t);
 }
 const hasVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
-function onVideoFrame() { if (!on) { vfc = 0; return; } vfc = video.requestVideoFrameCallback(onVideoFrame); if (!document.hidden) detect(); }
+function onVideoFrame(now) {
+  if (!on) { vfc = 0; return; } vfc = video.requestVideoFrameCallback(onVideoFrame);
+  CAM.n++; if (!CAM.t) CAM.t = now; else if (now - CAM.t > 1500) { CAM.fps = Math.round(CAM.n * 1000 / (now - CAM.t)); CAM.n = 0; CAM.t = now;
+    if (!CAM.warned && CAM.fps < 20 && startT && performance.now() - startT > 4000) { CAM.warned = true; toast('Luz baixa: a câmera está mandando poucos quadros. Acender a luz deixa tudo mais rápido.'); } }
+  if (!document.hidden) detect();
+}
 function tick(now) {
   raf = requestAnimationFrame(tick);
   if (!on || document.hidden) return;
@@ -457,6 +486,8 @@ async function start() {
     const modP = loadModel();
     modP.catch(() => {});
     stream = await camP;
+    // Pede à webcam pelo menos 24 quadros por segundo (algumas reduzem com pouca luz).
+    try { await stream.getVideoTracks()[0].applyConstraints({ width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { min: 24, ideal: 30 } }); } catch (e) { /* a câmera não aceita: segue como está */ }
     video.srcObject = stream; await video.play().catch(() => {});
     on = true; document.body.classList.add('stark'); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
     help.classList.remove('off'); clearTimeout(helpT); helpT = setTimeout(() => help.classList.add('off'), 12000);
@@ -480,6 +511,7 @@ function stop(quiet) {
   on = false;
   if (stream) { for (const t of stream.getTracks()) t.stop(); stream = null; }
   if (vfc && hasVFC) { video.cancelVideoFrameCallback(vfc); vfc = 0; }
+  Object.assign(PEND, { dx: 0, dy: 0, z: 0, e: 0 }); Object.assign(CAM, { n: 0, t: 0, fps: 0 });
   video.srcObject = null; lastVT = -1; PERF.fps = PERF.last = PERF.shown = 0; startT = 0; busy = false;
   if (liteOn) { liteOn = false; A.lite(false); }
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -494,7 +526,7 @@ btn.addEventListener('click', () => (on ? stop() : start()));
 // Para testes: alimenta pontos de mão falsos sem câmera.
 window.menteStark = {
   feed: (hands, now) => { document.body.classList.add('stark'); feed(hands, now); draw(now ?? performance.now()); },
-  diag: () => ({ ...DIAG, fps: Math.round(PERF.fps), lite: liteOn }),
+  diag: () => ({ ...DIAG, camFps: CAM.fps, fps: Math.round(PERF.fps), lite: liteOn }),
   state: () => ({ on, mode: S_.mode, coast: !!S_.coast, cur: S_.cur && { ...S_.cur }, pinch: !!S_.pinch, hands: S_.hands.map(h => ({ pinch: h.pinch, fist: h.fist, ext: h.ext })) }),
   stop,
 };
