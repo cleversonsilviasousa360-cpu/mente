@@ -53,3 +53,7 @@ A detecção das mãos (MediaPipe) é baixada só quando o modo é ligado e roda
 Tudo fica no navegador (localStorage, com cópia no IndexedDB). Quem quiser pode entrar na nuvem em Ajustes > Nuvem: o login é por link no e-mail (Supabase) e a mente sincroniza entre aparelhos, com as últimas 30 versões guardadas. Cada pessoa só acessa os próprios dados (Row Level Security). Sem login, o backup em arquivo continua funcionando.
 
 `tests/cloud.py` testa a sincronização com um Supabase simulado.
+
+## Corpo Holo (anatomia/)
+
+Protótipo à parte: atlas 3D de anatomia para aulas, que se desmonta em camadas com mouse, toque ou com as mãos (reaproveita o `stark.js`). Abre em `anatomia/`. Modelos do Z-Anatomy/BodyParts3D, licença CC BY-SA 4.0 — veja `anatomia/LEIAME.md`.

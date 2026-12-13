@@ -139,8 +139,21 @@ const ASP = () => (video.videoWidth && video.videoHeight ? video.videoWidth / vi
 const d2 = (a, b) => Math.hypot((a.x - b.x) * ASP(), a.y - b.y);
 const MARGIN = .12;
 const area = () => A.area();
+// Modo realidade aumentada (A.coverMap): a imagem da câmera cobre a tela, e os pontos da mão seguem a mesma
+// escala, então a mão desenhada fica em cima da mão de verdade no vídeo.
+const COVZ = 1.12;
+function camBox(r) {
+  r = r || area();
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480, sc = Math.max(r.width / vw, r.height / vh) * COVZ;
+  return { w: vw * sc, h: vh * sc, left: (r.width - vw * sc) / 2, top: (r.height - vh * sc) / 2 };
+}
 function toPx(p, clamp, r) {
   r = r || area();
+  if (A.coverMap) {
+    const b = camBox(r); let x = b.left + (1 - p.x) * b.w, y = b.top + p.y * b.h;
+    if (clamp) { x = Math.min(r.width, Math.max(0, x)); y = Math.min(r.height, Math.max(0, y)); }
+    return { x, y };
+  }
   let u = ((1 - p.x) - MARGIN) / (1 - 2 * MARGIN), v = (p.y - MARGIN) / (1 - 2 * MARGIN);
   if (clamp) { u = Math.min(1, Math.max(0, u)); v = Math.min(1, Math.max(0, v)); }
   return { x: u * r.width, y: v * r.height };
@@ -385,7 +398,9 @@ function drawBody(now) {
     if (!o.ok) continue;
     const side = o.x < W / 2 ? -1 : 1, lx = o.x + side * 40, ly = o.y - 34, name = o.name.toUpperCase();
     g.font = '600 12px Sora, Inter, sans-serif'; const tw = g.measureText(name).width;
-    const sub = o.i ? `${o.n} ${o.n === 1 ? 'projeto' : 'projetos'} · ${Math.round(o.done * 100)}%` : '', bw = Math.max(tw, 104) + 26, bh = o.i ? 46 : 26;
+    const own = o.sub != null, sub = own ? o.sub : o.i ? `${o.n} ${o.n === 1 ? 'projeto' : 'projetos'} · ${Math.round(o.done * 100)}%` : '';
+    g.font = '11px Inter, sans-serif'; const sw = sub ? g.measureText(sub).width : 0; g.font = '600 12px Sora, Inter, sans-serif';
+    const bw = Math.max(tw, sw, 104) + 26, bh = sub ? (own ? 38 : 46) : 26;
     const bx = side > 0 ? lx + 14 : lx - 14 - bw, by = ly - 13, rev = Math.min(1, al * 1.2);
     g.globalAlpha = rev; g.shadowColor = o.color; g.shadowBlur = o.held ? 22 : 10;
     g.strokeStyle = rgba(o.color, o.held ? 1 : .8); g.lineWidth = o.held ? 1.8 : 1;
@@ -396,8 +411,10 @@ function drawBody(now) {
     g.shadowBlur = 0; g.fillStyle = rgba(o.color, 1); g.fillRect(bx, by + 4, 3, bh - 8);
     g.save(); rrect(bx, by, bw * rev, bh, 6); g.clip();
     g.fillStyle = rgba(o.color, 1); g.fillText(name, bx + 12, by + 13);
-    if (o.i) {
+    if (sub) {
       g.font = '11px Inter, sans-serif'; g.fillStyle = 'rgba(220,235,255,.75)'; g.fillText(sub, bx + 12, by + 29);
+    }
+    if (o.i && !own) {
       g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(bx + 12, by + 38, bw - 24, 3);
       g.fillStyle = rgba(o.color, 1); g.fillRect(bx + 12, by + 38, (bw - 24) * o.done, 3);
     }
@@ -606,6 +623,8 @@ btn.addEventListener('click', () => (on ? stop() : start()));
 window.menteStark = {
   feed: (hands, now) => { document.body.classList.add('stark'); feed(hands, now); draw(now ?? performance.now()); },
   diag: () => ({ ...DIAG, camFps: CAM.fps, cal: { ...CAL.tried, done: CAL.done }, fps: Math.round(PERF.fps), lite: liteOn }),
+  camBox: () => camBox(),
+  stream: () => stream,
   state: () => ({ on, mode: S_.mode, coast: !!S_.coast, cur: S_.cur && { ...S_.cur }, pinch: !!S_.pinch, hands: S_.hands.map(h => ({ pinch: h.pinch, fist: h.fist, ext: h.ext })) }),
   stop,
 };

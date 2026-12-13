@@ -1222,7 +1222,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#aiOn,#aiOff,#ai
   else AI.load().catch(()=>{})});
 
 /* sugestões */
-const REPO='https://github.com/cleversonsilviasousa360-cpu/mente';
+const REPO='https://github.com/cleversonss/mente';
 function fbText(){const ty=($('#fbType .on')||{}).dataset?.fbt||'Sugestão',ti=($('#fbTitle')||{}).value||'',bo=($('#fbBody')||{}).value||'';
   const info=ty==='Erro'?`\n\n---\nNavegador: ${navigator.userAgent}\nTela: ${innerWidth}x${innerHeight}\nVisão: ${MODE}`:'';return{title:`[${ty}] ${ti.trim()||'Sem título'}`,body:bo.trim()+info}}
 function fbSync(){const a=$('#fbSend');if(!a)return;const t=fbText();a.href=`${REPO}/issues/new?title=${encodeURIComponent(t.title)}&body=${encodeURIComponent(t.body)}`}

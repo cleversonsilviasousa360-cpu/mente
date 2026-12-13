@@ -23,5 +23,7 @@ jobs:
         run: python tests/smoke.py
       - name: Modo Stark (mãos simuladas)
         run: python tests/stark.py
+      - name: Corpo Holo (anatomia)
+        run: python tests/anatomia.py
       - name: Nuvem (Supabase simulado)
         run: python tests/cloud.py
