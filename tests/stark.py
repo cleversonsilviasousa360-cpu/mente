@@ -22,8 +22,8 @@ for t, p in ((8, (-.2, -.55)), (12, (0, -.6)), (16, (.18, -.58)), (20, (.33, -.5
     FIST[t] = p
 
 JS = """
-window.H = (shape, cx, cy, side) => {
-  const S = 0.15, A = 4/3, mx = cx, my = cy + 0.11;   // (cx,cy) = ponto entre polegar e indicador
+window.H = (shape, cx, cy, side, sc) => {
+  const S = sc || 0.15, A = 4/3, mx = cx, my = cy + 0.11;   // (cx,cy) = ponto entre polegar e indicador
   const lm = shape.map(([x, y]) => ({ x: mx + x * S / A, y: my + y * S, z: 0 }));
   const mid = { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 };
   const dx = cx - mid.x, dy = cy - mid.y;
@@ -38,7 +38,7 @@ window.F = (hands) => { window.clk += 33; menteStark.feed(hands, window.clk); };
 
 async def run(pg, shapes, frames):
     for f in frames:
-        await pg.evaluate("([s,f]) => F(f.map(([k,x,y,side]) => H(s[k], x, y, side)))", [shapes, f])
+        await pg.evaluate("([s,f]) => F(f.map(([k,x,y,side,sc]) => H(s[k], x, y, side, sc)))", [shapes, f])
 
 
 async def main():
@@ -84,6 +84,16 @@ async def main():
         await run(pg, shapes, fr)
         d1 = (await pg.evaluate("menteAPI.view()"))["dT"]
         check(d1 < d0 * .85, f"duas pinças se afastando aproximam ({d0:.2f} → {d1:.2f})")
+        await run(pg, shapes, [[["open", .5, .5, "Right"]]] * 3)
+
+        # Uma mão aberta se aproximando da câmera: zoom.
+        d0 = (await pg.evaluate("menteAPI.view()"))["dT"]
+        await pg.evaluate("menteAPI.zoom(.5, 0, 0)")
+        await pg.wait_for_timeout(400)
+        d0 = (await pg.evaluate("menteAPI.view()"))["dT"]
+        await run(pg, shapes, [[["open", .5, .5, "Right", .13 + i * .006]] for i in range(14)])
+        d1 = (await pg.evaluate("menteAPI.view()"))["dT"]
+        check(d1 < d0 * .85, f"mão aberta se aproximando dá zoom ({d0:.2f} → {d1:.2f})")
         await run(pg, shapes, [[["open", .5, .5, "Right"]]] * 3)
 
         # Pinça rápida em cima de um neurônio: abre o projeto.
@@ -137,6 +147,9 @@ async def main():
             await pg.wait_for_timeout(1300)
             v = await pg.evaluate("menteAPI.view()")
             check(v["pv"][1] < .03, f"soltar faz a peça voltar ao lugar ({v['pv'][1]})")
+        await run(pg, shapes, [[["open", .5, .5, "Right", .2 - i * .006]] for i in range(14)])
+        v2 = await pg.evaluate("menteAPI.view()")
+        check(v2["exT"] < 1.2, f"uma mão aberta se afastando monta o corpo ({v2['exT']:.2f})")
         fr = [[["open", .4 + i * .012, .5, "Right"], ["open", .6 - i * .012, .5, "Left"]] for i in range(10)]
         await run(pg, shapes, fr)
         v = await pg.evaluate("menteAPI.view()")

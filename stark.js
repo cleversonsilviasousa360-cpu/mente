@@ -21,6 +21,9 @@ A.addText({
   'Movendo': 'Moving',
   'Puxando o ponto': 'Pulling the point',
   'Zoom': 'Zoom',
+  'Modo uma mão ligado para ficar mais rápido neste aparelho.': 'One-hand mode on to run faster on this device.',
+  'Mão aberta mais perto ou longe': 'Open hand closer or farther',
+  '· zoom ou desmontar o corpo': '· zoom or take the body apart',
   'câmera': 'camera',
   'Luz baixa: a câmera está mandando poucos quadros. Acender a luz deixa tudo mais rápido.': 'Low light: the camera is sending few frames. Turning on a light makes everything faster.',
   'Desmontando': 'Taking apart',
@@ -69,7 +72,7 @@ body.stark #stk{display:block}
 #stkHelp span{font:12px/1.3 Inter,sans-serif;color:var(--ink);background:rgba(6,12,24,.82);border:1px solid rgba(95,208,255,.35);border-radius:20px;padding:6px 11px}
 #stkHelp b{color:var(--hi);font-weight:600}
 #stkHelp.off{opacity:0}
-#stkHelp .bd{display:none}body.stk-corpo #stkHelp .bd{display:inline}
+#stkHelp .bd{display:none}body.stk-corpo #stkHelp .bd{display:inline}body.stk-uma #stkHelp .two{display:none}
 #stkMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 13px Sora,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--hi);text-shadow:0 0 12px rgba(95,208,255,.8);opacity:0;transition:opacity .4s}
 #stkMsg.on{opacity:.9}
 @media (max-width:700px){#stkCam{width:112px;left:10px;bottom:auto;top:58px}#stkHelp{top:auto;bottom:90px}#stk .cn{display:none}}
@@ -88,7 +91,7 @@ zi.before(btn);
 const box = document.createElement('div');
 box.id = 'stk';
 box.innerHTML = `<div class="scan"></div><canvas></canvas><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>
-<div id="stkHelp"><span><b>Pinça e arraste</b> · girar ou mover</span><span><b>Pinça rápida</b> · abrir o projeto</span><span><b>Duas pinças</b> · afastar ou aproximar</span><span><b>Punho fechado</b> · voltar à visão geral</span><span class="bd"><b>Mãos abertas se afastando</b> · desmontar o corpo</span></div>
+<div id="stkHelp"><span><b>Pinça e arraste</b> · girar ou mover</span><span><b>Pinça rápida</b> · abrir o projeto</span><span><b>Mão aberta mais perto ou longe</b> · zoom ou desmontar o corpo</span><span class="two"><b>Duas pinças</b> · afastar ou aproximar</span><span><b>Punho fechado</b> · voltar à visão geral</span><span class="bd two"><b>Mãos abertas se afastando</b> · desmontar o corpo</span></div>
 <div id="stkMsg"></div>
 <div id="stkCam"><video playsinline muted></video><div class="st"><i></i><span>Modo Stark</span></div></div>`;
 document.body.appendChild(box);
@@ -101,7 +104,7 @@ const PERF = { fps: 0, last: 0, shown: 0 };
 const HD = {};
 const PEND = { dx: 0, dy: 0, part: false, z: 0, zx: 0, zy: 0, e: 0 };
 const CAM = { n: 0, t: 0, fps: 0 };
-const S_ = { hands: [], cur: null, pinch: null, zoomD: 0, openD: 0, fist0: 0, fistDone: false, lost: 0, mode: '', coast: null, fx: null, fy: null };
+const S_ = { push: null, hands: [], cur: null, pinch: null, zoomD: 0, openD: 0, fist0: 0, fistDone: false, lost: 0, mode: '', coast: null, fx: null, fy: null };
 
 /* Filtro "One Euro": parado fica firme (sem tremer), rápido fica solto (sem atraso). */
 const oeA = (c, dt) => 1 / (1 + 1 / (2 * Math.PI * c * dt));
@@ -190,6 +193,24 @@ function feed(list, now) {
   }
   S_.openD = 0; S_.palms = null;
 
+  // Mão aberta aproximando/afastando da câmera: zoom (cérebro e rede) ou desmontar/montar (sistema nervoso).
+  if (hands.length === 1 && !S_.pinch && !primary.pinch && !primary.fist && primary.ext >= 4) {
+    const sz = primary.size;
+    if (!S_.push) S_.push = { s: sz, t: now, sum: 0, live: false };
+    else {
+      const ds = Math.log(sz / S_.push.s); S_.push.s = sz;
+      if (Math.abs(ds) < .25) {                       // ignora saltos da detecção
+        S_.push.sum += ds;
+        if (!S_.push.live && Math.abs(S_.push.sum) > .07 && now - S_.push.t > 200) S_.push.live = true;
+        if (S_.push.live && Math.abs(ds) > .004) {
+          if (A.body()) { PEND.e += ds * 2.4; S_.mode = ds > 0 ? 'Desmontando' : 'Montando'; }
+          else { PEND.z += ds * 1.8; PEND.zx = S_.cur ? S_.cur.x : r.width / 2; PEND.zy = S_.cur ? S_.cur.y : r.height / 2; S_.mode = 'Zoom'; }
+          S_.coast = null;
+        }
+      }
+    }
+  } else S_.push = null;
+
   // Punho fechado segurado: visão geral.
   if (primary.fist) {
     if (!S_.fist0) S_.fist0 = now;
@@ -257,6 +278,7 @@ function draw(now) {
   const r = place();
   g.clearRect(0, 0, r.width, r.height);
   document.body.classList.toggle('stk-corpo', A.mode === 'corpo');
+  document.body.classList.toggle('stk-uma', DIAG.hands === 1);
   if (A.mode === 'corpo') drawBody(now);
   g.lineCap = 'round';
   const sm = 1 - Math.exp(-fdt / 38), seen = new Set();
@@ -397,9 +419,11 @@ function drawGestures(now) {
 
 /* ---------- câmera e modelo ---------- */
 // Motor de detecção: num Worker (paralelo ao desenho) quando o navegador deixa; senão na linha principal.
-let engine = '', W = null, busy = false, startT = 0, liteOn = false;
+let pendFrame = false, engine = '', W = null, busy = false, startT = 0, liteOn = false;
 // Calibração: mede a leitura na placa de vídeo e no processador e fica com a mais rápida neste aparelho.
-const DKEY = 'mente.stark.delegate';
+const DKEY = 'mente.stark.delegate', HKEY = 'mente.stark.hands';
+const handsWanted = () => { try { return +localStorage.getItem(HKEY) === 1 ? 1 : 2; } catch (e) { return 2; } };
+const handsFixed = () => { try { return localStorage.getItem(HKEY + '.fixo') === '1'; } catch (e) { return false; } };
 const CAL = { n: 0, ms: [], tried: {}, done: false, swapping: false };
 const prefDelegate = () => { try { return localStorage.getItem(DKEY) || 'GPU'; } catch (e) { return 'GPU'; } };
 const DIAG = { engine: '', delegate: '', detMs: 0 };
@@ -415,7 +439,7 @@ function loadWorker(pref) {
       if (m.type === 'ready') { clearTimeout(tm); DIAG.delegate = m.delegate; w.onmessage = onWorker; w.onerror = null; ok(w); }
       else if (m.type === 'fail') { clearTimeout(tm); w.terminate(); no(new Error(m.error)); }
     };
-    let hands = 2; try { hands = +localStorage.getItem('mente.stark.hands') === 1 ? 1 : 2; } catch (e) {}
+    const hands = handsWanted(); DIAG.hands = hands;
     w.postMessage({ type: 'init', delegate: pref, hands });
   });
 }
@@ -441,6 +465,7 @@ function onWorker(e) {
   feed(m.landmarks.map((lm, i) => ({ lm, side: m.sides[i] })), t);
   perfMark(t, m.ms);
   calibrate(m.ms);
+  if (pendFrame) { pendFrame = false; lastVT = -1; detect(); }   // quadro que chegou durante a leitura
 }
 function calibrate(ms) {
   if (CAL.done || CAL.swapping || engine !== 'worker') return;
@@ -452,6 +477,11 @@ function calibrate(ms) {
   if (med <= 45 || CAL.tried[other] !== undefined) {   // rápido o bastante, ou já comparou os dois
     const best = CAL.tried[other] !== undefined && CAL.tried[other] < med ? other : DIAG.delegate;
     try { localStorage.setItem(DKEY, best); } catch (e) {}
+    const bestMs = Math.min(med, CAL.tried[other] ?? Infinity);
+    if (bestMs > 50 && handsWanted() === 2 && !handsFixed()) {   // pesado para duas mãos: passa a ler uma só
+      try { localStorage.setItem(HKEY, '1'); } catch (e) {}
+      CAL.tried = {}; swapTo(best, false); toast('Modo uma mão ligado para ficar mais rápido neste aparelho.'); return;
+    }
     if (best !== DIAG.delegate) swapTo(best, true); else CAL.done = true;
     return;
   }
@@ -475,7 +505,7 @@ function perfMark(t, ms) {
 function detect() {
   if (!on || !engine || video.readyState < 2 || video.currentTime === lastVT || A.screen !== 'mente') return;
   if (engine === 'worker') {
-    if (busy) return;
+    if (busy) { pendFrame = true; return; }
     lastVT = video.currentTime; busy = true;
     createImageBitmap(video, { resizeWidth: 384, resizeHeight: 288, resizeQuality: 'low' })
       .then(bm => { if (!on) { bm.close(); busy = false; return; } W.postMessage({ type: 'frame', bitmap: bm, ts: performance.now() }, [bm]); })
@@ -543,7 +573,7 @@ function stop(quiet) {
   if (liteOn) { liteOn = false; A.lite(false); }
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
   if (S_.pinch) releaseNode(S_.pinch);
-  Object.assign(S_, { palms: null, hands: [], cur: null, pinch: null, zoomD: 0, openD: 0, fist0: 0, fistDone: false, lost: 0, mode: '', coast: null, fx: null, fy: null });
+  Object.assign(S_, { push: null, palms: null, hands: [], cur: null, pinch: null, zoomD: 0, openD: 0, fist0: 0, fistDone: false, lost: 0, mode: '', coast: null, fx: null, fy: null });
   document.body.classList.remove('stark'); btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false');
   A.unhover();
   if (was && !quiet) toast('Modo Stark desligado.');

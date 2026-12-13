@@ -40,6 +40,10 @@ O botão da mão, ao lado do zoom, liga a câmera e deixa controlar a mente com 
 - **Punho fechado** por meio segundo: volta à visão geral.
 - **Mãos abertas se afastando** (na visão Sistema nervoso): desmonta o corpo em peças, uma por área, cada uma com o nome. Pinça numa peça e arraste para puxá-la; ao soltar, ela volta ao lugar. Juntar as mãos monta o corpo de novo.
 
+- **Mão aberta mais perto ou mais longe da câmera**: zoom no cérebro e na rede; no sistema nervoso, desmonta ou monta o corpo.
+
+Em aparelhos mais lentos, o Modo Stark mede a leitura das mãos e passa sozinho a ler uma mão só (bem mais rápido); os gestos de uma mão cobrem tudo. Ele também escolhe entre placa de vídeo e processador, o que for mais rápido no aparelho.
+
 Soltar a pinça no meio de um movimento rápido deixa o cérebro girando com embalo. A caixinha da câmera mostra quantos quadros por segundo estão sendo lidos.
 
 A detecção das mãos (MediaPipe) é baixada só quando o modo é ligado e roda no aparelho. Nenhuma imagem sai dele. Funciona melhor no computador, com boa luz e a mão a uns 50 cm da câmera.
