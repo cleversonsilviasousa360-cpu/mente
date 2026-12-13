@@ -415,7 +415,8 @@ function loadWorker(pref) {
       if (m.type === 'ready') { clearTimeout(tm); DIAG.delegate = m.delegate; w.onmessage = onWorker; w.onerror = null; ok(w); }
       else if (m.type === 'fail') { clearTimeout(tm); w.terminate(); no(new Error(m.error)); }
     };
-    w.postMessage({ type: 'init', delegate: pref });
+    let hands = 2; try { hands = +localStorage.getItem('mente.stark.hands') === 1 ? 1 : 2; } catch (e) {}
+    w.postMessage({ type: 'init', delegate: pref, hands });
   });
 }
 async function loadMain() {
