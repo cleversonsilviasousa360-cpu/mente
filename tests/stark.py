@@ -70,6 +70,13 @@ async def main():
         check(st["mode"] == "Girando" and abs(ry1 - ry0) > .3, f"pinça e arraste gira o cérebro ({ry0:.2f} → {ry1:.2f})")
         await run(pg, shapes, [[["open", .28, .5, "Right"]]] * 2)
         check((await pg.evaluate("menteAPI.view()"))["sel"] is None, "soltar depois de arrastar não abre projeto")
+        st = await pg.evaluate("menteStark.state()")
+        ry2 = (await pg.evaluate("menteAPI.view()"))["ryT"]
+        await run(pg, shapes, [[["open", .28, .5, "Right"]]] * 10)
+        ry3 = (await pg.evaluate("menteAPI.view()"))["ryT"]
+        check(st["coast"] and ry3 > ry2 + .05, f"soltar com embalo continua girando ({ry2:.2f} → {ry3:.2f})")
+        await run(pg, shapes, [[["fist", .5, .5, "Right"]]] * 2 + [[["open", .5, .5, "Right"]]] * 2)
+        check(not (await pg.evaluate("menteStark.state()"))["coast"], "fechar a mão para o embalo")
 
         # Duas pinças se afastando: aproxima (zoom).
         d0 = (await pg.evaluate("menteAPI.view()"))["dT"]
@@ -97,6 +104,44 @@ async def main():
         await run(pg, shapes, [[["open", .5, .5, "Right"]]] * 3)
 
         await pg.screenshot(path="/tmp/stark-cerebro.png")
+
+        # Sistema nervoso: vista explodida.
+        await pg.evaluate("document.querySelector('[data-vm=corpo]').click()")
+        await pg.wait_for_timeout(2600)
+        check(await pg.evaluate("menteAPI.body()"), "trocou para o sistema nervoso")
+        fr = [[["open", .42 - i * .025, .5, "Right"], ["open", .58 + i * .025, .5, "Left"]] for i in range(10)]
+        await run(pg, shapes, fr)
+        v = await pg.evaluate("menteAPI.view()")
+        check(v["exT"] > .4, f"mãos abertas se afastando desmontam o corpo ({v['exT']:.2f})")
+        await run(pg, shapes, [[["open", .5, .5, "Right"]]] * 2)
+        await pg.wait_for_timeout(1800)
+        parts = await pg.evaluate("menteAPI.parts()")
+        check(len(parts) >= 5 and all(p["name"] for p in parts), f"peças com nome das áreas ({[p['name'] for p in parts]})")
+        await pg.evaluate("document.querySelector('#stkHelp').classList.add('off')")
+        await run(pg, shapes, [[["open", .3, .5, "Right"], ["open", .7, .5, "Left"]]] * 2)
+        await pg.screenshot(path="/tmp/stark-corpo-explodido.png")
+        await run(pg, shapes, [[["open", .5, .5, "Right"]]] * 2)
+        arm = next((p for p in parts if p["i"] == 1), None)
+        if arm:
+            x, y = await pg.evaluate(f"toNorm({arm['x']}, {arm['y']})")
+            fr = [[["open", x, y, "Right"]]] * 12 + [[["pinch", x, y, "Right"]]] + [[["pinch", x - i * .015, y + i * .01, "Right"]] for i in range(1, 12)]
+            await run(pg, shapes, fr)
+            st = await pg.evaluate("menteStark.state()")
+            v = await pg.evaluate("menteAPI.view()")
+            check(st["mode"] == "Puxando a peça" and v["pv"][1] > .15, f"pinça num braço puxa a peça ({v['pv'][1]})")
+            await pg.screenshot(path="/tmp/stark-corpo-puxando.png")
+            await run(pg, shapes, [[["open", x - .18, y + .12, "Right"]]] * 2)
+            await pg.wait_for_timeout(250)
+            await run(pg, shapes, [[["open", x - .18, y + .12, "Right"]]])
+            await pg.screenshot(path="/tmp/stark-corpo-encaixe.png")
+            await pg.wait_for_timeout(1300)
+            v = await pg.evaluate("menteAPI.view()")
+            check(v["pv"][1] < .03, f"soltar faz a peça voltar ao lugar ({v['pv'][1]})")
+        fr = [[["open", .4 + i * .012, .5, "Right"], ["open", .6 - i * .012, .5, "Left"]] for i in range(10)]
+        await run(pg, shapes, fr)
+        v = await pg.evaluate("menteAPI.view()")
+        check(v["exT"] == 0, f"juntar as mãos monta o corpo de novo ({v['exT']:.2f})")
+        await run(pg, shapes, [[["open", .5, .5, "Right"]]] * 2)
 
         # Rede de ideias: pinça no vazio e arraste move a rede.
         await pg.evaluate("document.querySelector('[data-vm=rede]').click()")

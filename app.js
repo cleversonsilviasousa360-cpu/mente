@@ -188,11 +188,11 @@ const G=window.THREE?new THREE.Group():null;
 if(scene){scene.add(G)}
 const V=window.THREE?{rx:.12,ry:-.5,rxT:.12,ryT:-.5,d:5.2,dT:5.2,gy:.42,gyT:.42,fk:0,y:0,yT:0}:null;let lastY=0;
 let brain=null,nodesO=null,linksO=null,pulsesO=null,NP={},curves=[],pulses=[];
-const uB={uY:{value:0},uTintB:{value:null},uM:{value:0},uTime:{value:0},uPR:{value:1},uFK:{value:0},uFocus:{value:null},uTint:{value:null},uAct:{value:[]},uActC:{value:[]}};
+const uB={uOff:{value:Array.from({length:8},()=>new THREE.Vector3())},uPartC:{value:Array.from({length:8},()=>new THREE.Color('#9fdcff'))},uExK:{value:0},uHold:{value:-1},uY:{value:0},uTintB:{value:null},uM:{value:0},uTime:{value:0},uPR:{value:1},uFK:{value:0},uFocus:{value:null},uTint:{value:null},uAct:{value:[]},uActC:{value:[]}};
 const fire={};let nodeIdx={},baseSz={},actIds=[],actBase=[],hold=0;
-const VS_B=`attribute float aB;attribute float aSize;attribute float aPhase;attribute vec3 aU;attribute vec3 aUC;attribute vec3 aY;uniform float uY;uniform vec3 uTintB;uniform float uM;uniform float uTime;uniform float uPR;uniform float uFK;uniform vec3 uFocus;uniform vec3 uTint;uniform vec4 uAct[12];uniform vec3 uActC[12];varying vec3 vC;varying float vA;
-void main(){float yb=smoothstep(aPhase*.35,aPhase*.35+.65,uY);yb=yb*yb*(3.-2.*yb);vec3 p0=mix(position,aY,yb);float m=smoothstep(aPhase*.4,aPhase*.4+.6,uM);vec3 p=mix(p0,aU,m*m*(3.-2.*m));vec4 mv=modelViewMatrix*vec4(p,1.);vec3 ac=vec3(0.);for(int i=0;i<12;i++){float dd=distance(p0,uAct[i].xyz);ac+=uActC[i]*uAct[i].w*smoothstep(.42,0.,dd);}ac=min(ac*.45,vec3(.5));float tw=.62+.38*sin(uTime*1.7+aPhase*6.2831);float d=distance(p0,uFocus);float f=uFK*smoothstep(.6-.25*yb,0.,d);
-vC=mix(mix(mix(uTint,uTintB,yb)*aB*1.35,aUC*(.7+aB*.5),m),vec3(1.,.74,.38)*1.4,f*.75*(1.-m))+ac*aB*1.1*(1.-m);vA=tw*(.85+f*.9)+min(length(ac),1.)*.4*(1.-m);gl_PointSize=aSize*uPR*(1.+f*1.1)*(1.+m*.4)*(11./-mv.z);gl_Position=projectionMatrix*mv;}`;
+const VS_B=`attribute float aB;attribute float aSize;attribute float aPhase;attribute vec3 aU;attribute vec3 aUC;attribute vec3 aY;attribute float aPart;uniform vec3 uOff[8];uniform vec3 uPartC[8];uniform float uExK;uniform float uHold;uniform float uY;uniform vec3 uTintB;uniform float uM;uniform float uTime;uniform float uPR;uniform float uFK;uniform vec3 uFocus;uniform vec3 uTint;uniform vec4 uAct[12];uniform vec3 uActC[12];varying vec3 vC;varying float vA;
+void main(){float yb=smoothstep(aPhase*.35,aPhase*.35+.65,uY);yb=yb*yb*(3.-2.*yb);vec3 p0=mix(position,aY+uOff[int(aPart+.5)],yb);float m=smoothstep(aPhase*.4,aPhase*.4+.6,uM);vec3 p=mix(p0,aU,m*m*(3.-2.*m));vec4 mv=modelViewMatrix*vec4(p,1.);vec3 ac=vec3(0.);for(int i=0;i<12;i++){float dd=distance(p0,uAct[i].xyz);ac+=uActC[i]*uAct[i].w*smoothstep(.42,0.,dd);}ac=min(ac*.45,vec3(.5));float tw=.62+.38*sin(uTime*1.7+aPhase*6.2831);float d=distance(p0,uFocus);float f=uFK*smoothstep(.6-.25*yb,0.,d);
+int pi=int(aPart+.5);float own=(aPart<6.5?1.:0.)*uExK*yb,hb=abs(aPart-uHold)<.5?1.75:1.;vC=mix(mix(mix(mix(uTint,uTintB,yb),uPartC[pi]*1.2,own*.82)*aB*1.35*hb,aUC*(.7+aB*.5),m),vec3(1.,.74,.38)*1.4,f*.75*(1.-m))+ac*aB*1.1*(1.-m);vA=tw*(.85+f*.9)+min(length(ac),1.)*.4*(1.-m);gl_PointSize=aSize*uPR*(1.+f*1.1)*(1.+m*.4)*(hb>1.?1.3:1.)*(11./-mv.z);gl_Position=projectionMatrix*mv;}`;
 const FS_B=`varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=smoothstep(.5,0.,d);gl_FragColor=vec4(vC,a*a*vA*.9);}`;
 const VS_N=`attribute vec3 aC;attribute float aSize;attribute float aA;uniform float uPR;varying vec3 vC;varying float vA;
 void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vC=aC;vA=aA;gl_PointSize=aSize*uPR*(7.5/-mv.z);gl_Position=projectionMatrix*mv;}`;
@@ -207,23 +207,36 @@ if(R){
 }
 let BODY=null;
 function bodyGeo(){if(BODY)return BODY;const r=rng(97),SEG=[],V3=(x,y,z)=>new THREE.Vector3(x,y,z),LIMB={};
-  const poly=(pts,w,tag)=>{for(let i=0;i<pts.length-1;i++)SEG.push({a:pts[i],b:pts[i+1],w,len:pts[i].distanceTo(pts[i+1])*(w>.01?1.7:1)});if(tag)LIMB[tag]=pts};
+  const poly=(pts,w,tag,part=7)=>{for(let i=0;i<pts.length-1;i++)SEG.push({a:pts[i],b:pts[i+1],w,part,len:pts[i].distanceTo(pts[i+1])*(w>.01?1.7:1)});if(tag)LIMB[tag]=pts};
   for(const s of [1,-1]){
-    const arm=[V3(0,1.3,-.02),V3(s*.28,1.27,0),V3(s*.54,1.2,0),V3(s*.66,.82,.02),V3(s*.74,.42,.05),V3(s*.81,.02,.09),V3(s*.87,-.28,.12)];poly(arm,.02,s>0?'armR':'armL');
-    for(let f=0;f<5;f++)poly([arm[6],V3(s*(.87+.03*(f-2)*.6),-.42-.04*Math.abs(f-2),.12+.035*(f-2)),V3(s*(.88+.045*(f-2)*.6),-.55-.03*Math.abs(f-2),.13+.05*(f-2))],.008);
-    const leg=[V3(0,-.2,-.02),V3(s*.16,-.32,0),V3(s*.22,-.75,.03),V3(s*.24,-1.18,.05),V3(s*.22,-1.62,.01),V3(s*.21,-2.0,-.02),V3(s*.23,-2.1,.15)];poly(leg,.02,s>0?'legR':'legL');
-    for(let k=0;k<11;k++){const y=1.12-k*.1,wd=k<8?1:1-(k-7)*.12;poly([V3(0,y,-.03),V3(s*.13*wd,y-.02,.08),V3(s*.27*wd,y-.06,.15),V3(s*.37*wd,y-.1,.11),V3(s*.4*wd,y-.14,.02)],.012)}
+    const arm=[V3(0,1.3,-.02),V3(s*.28,1.27,0),V3(s*.54,1.2,0),V3(s*.66,.82,.02),V3(s*.74,.42,.05),V3(s*.81,.02,.09),V3(s*.87,-.28,.12)];poly(arm,.02,s>0?'armR':'armL',s>0?1:2);
+    for(let f=0;f<5;f++)poly([arm[6],V3(s*(.87+.03*(f-2)*.6),-.42-.04*Math.abs(f-2),.12+.035*(f-2)),V3(s*(.88+.045*(f-2)*.6),-.55-.03*Math.abs(f-2),.13+.05*(f-2))],.008,null,s>0?1:2);
+    const leg=[V3(0,-.2,-.02),V3(s*.16,-.32,0),V3(s*.22,-.75,.03),V3(s*.24,-1.18,.05),V3(s*.22,-1.62,.01),V3(s*.21,-2.0,-.02),V3(s*.23,-2.1,.15)];poly(leg,.02,s>0?'legR':'legL',s>0?5:6);
+    for(let k=0;k<11;k++){const y=1.12-k*.1,wd=k<8?1:1-(k-7)*.12;poly([V3(0,y,-.03),V3(s*.13*wd,y-.02,.08),V3(s*.27*wd,y-.06,.15),V3(s*.37*wd,y-.1,.11),V3(s*.4*wd,y-.14,.02)],.012,null,s>0?3:4)}
     LIMB[s>0?'torsoR':'torsoL']=[V3(s*.26,1.05,.15),V3(s*.32,.6,.15),V3(s*.28,.15,.13),V3(s*.2,-.1,.1)];
-    poly([V3(0,1.45,-.02),V3(s*.08,1.55,.08),V3(s*.11,1.66,.12)],.006);
+    poly([V3(0,1.45,-.02),V3(s*.08,1.55,.08),V3(s*.11,1.66,.12)],.006,null,0);
   }
   poly([V3(0,1.5,-.03),V3(0,.9,-.05),V3(0,.2,-.04),V3(0,-.3,-.03)],.03);
   const base=SEG.slice();
   for(const g of base){const nb=g.w>.01?3:1;for(let q=0;q<nb;q++){if(r()<.25)continue;const st=g.a.clone().lerp(g.b,r()),dir=g.b.clone().sub(g.a).normalize();
     const out=V3(st.x===0?(r()-.5):Math.sign(st.x)*(.3+r()*.7),-.3-r()*.7,(r()-.3)*.8).normalize().lerp(dir,.3).normalize(),L=.06+r()*.16,e=st.clone().addScaledVector(out,L);
-    SEG.push({a:st,b:e,w:.006,len:L});if(r()<.6){const e2=e.clone().addScaledVector(V3(out.x+(r()-.5)*.8,out.y-.3,out.z+(r()-.5)*.6).normalize(),L*.6);SEG.push({a:e,b:e2,w:.004,len:L*.6})}}}
+    SEG.push({a:st,b:e,w:.006,len:L,part:g.part});if(r()<.6){const e2=e.clone().addScaledVector(V3(out.x+(r()-.5)*.8,out.y-.3,out.z+(r()-.5)*.6).normalize(),L*.6);SEG.push({a:e,b:e2,w:.004,len:L*.6,part:g.part})}}}
   let tot=0;for(const g of SEG){tot+=g.len;g.c=tot}
-  BODY={SEG,tot,LIMB,pick(rr){const k=rr()*tot;let lo=0,hi=SEG.length-1;while(lo<hi){const m=(lo+hi)>>1;if(SEG[m].c<k)lo=m+1;else hi=m}const g=SEG[lo],t=rr(),v=g.a.clone().lerp(g.b,t),j=g.w*Math.sqrt(rr());const an=rr()*6.283;v.x+=Math.cos(an)*j;v.z+=Math.sin(an)*j;v.y+=(rr()-.5)*j;return v}};return BODY}
+  BODY={SEG,tot,LIMB,pick(rr){const k=rr()*tot;let lo=0,hi=SEG.length-1;while(lo<hi){const m=(lo+hi)>>1;if(SEG[m].c<k)lo=m+1;else hi=m}const g=SEG[lo],t=rr(),v=g.a.clone().lerp(g.b,t),j=g.w*Math.sqrt(rr());const an=rr()*6.283;v.x+=Math.cos(an)*j;v.z+=Math.sin(an)*j;v.y+=(rr()-.5)*j;v.part=g.part;return v}};return BODY}
 const ON_LIMB=['armR','armL','torsoR','legR','legL','torsoL'];
+/* Vista explodida do corpo: 0 cabeça, 1-2 braços, 3-4 metades do tronco, 5-6 pernas, 7 coluna (fica no centro). */
+const LIMB_PART={armR:1,armL:2,torsoR:3,torsoL:4,legR:5,legL:6};
+const EXP_DIR=[[0,.4,.05],[1.15,.18,0],[-1.15,.18,0],[.45,-.02,.32],[-.45,-.02,.32],[.6,-.5,0],[-.6,-.5,0],[0,0,0]].map(a=>new THREE.Vector3(...a));
+const EX={k:0,kT:0,hold:-1,pv:Array.from({length:8},()=>new THREE.Vector3()),built:0,snap:0};
+function partOfArea(aid){const i=S.areas.findIndex(a=>a.id===aid);return i<0?7:LIMB_PART[ON_LIMB[i%6]]}
+function partCenter(i){const B=bodyGeo(),L=B.LIMB,nm=Object.keys(LIMB_PART).find(k=>LIMB_PART[k]===i);return i===0?new THREE.Vector3(0,1.8,0):i===7?new THREE.Vector3(0,.6,0):polyAt(L[nm],.5)}
+function stepExplode(dt){if(MODE!=='corpo'){EX.kT=0;EX.hold=-1}
+  EX.k+=(EX.kT-EX.k)*(1-Math.pow(.02,dt));if(Math.abs(EX.k-EX.kT)<.001)EX.k=EX.kT;
+  let sum=0;for(let i=0;i<8;i++){if(i!==EX.hold){const f=Math.pow(.0025,dt);EX.pv[i].multiplyScalar(f);if(EX.pv[i].lengthSq()<1e-6)EX.pv[i].set(0,0,0)}
+    uB.uOff.value[i].copy(EXP_DIR[i]).multiplyScalar(EX.k).add(EX.pv[i]);sum+=uB.uOff.value[i].length()}
+  uB.uExK.value=Math.min(1,EX.k/.6);uB.uHold.value=EX.hold;
+  if(EX.k>.001)for(let i=0;i<7;i++){const a=i?S.areas.find(a=>partOfArea(a.id)===i):null;uB.uPartC.value[i].set(a?a.color:'#9fdcff')}
+  if(Math.abs(sum-EX.built)>.006){EX.built=sum;return true}return false}
 function polyAt(pts,t){const L=[];let tot=0;for(let i=0;i<pts.length-1;i++){const d=pts[i].distanceTo(pts[i+1]);L.push(d);tot+=d}let k=t*tot;for(let i=0;i<L.length;i++){if(k<=L[i])return pts[i].clone().lerp(pts[i+1],L[i]?k/L[i]:0);k-=L[i]}return pts[pts.length-1].clone()}
 function bodyLayout(){const B=bodyGeo(),out={};
   S.areas.forEach((a,i)=>{const limb=B.LIMB[ON_LIMB[i%6]],ps=S.projects.filter(p=>p.area===a.id&&!(p.parent&&proj(p.parent))).sort((x,y)=>(x.born||'').localeCompare(y.born||'')||x.id.localeCompare(y.id));
@@ -268,14 +281,14 @@ function makeBrain(){
   geo.setAttribute('aB',new THREE.Float32BufferAttribute(B,1));
   geo.setAttribute('aSize',new THREE.Float32BufferAttribute(Z,1));
   geo.setAttribute('aPhase',new THREE.Float32BufferAttribute(H,1));
-  {const N=B.length,Y=new Float32Array(N*3),rb=rng(23),BG=bodyGeo();const cc4=typeof c4==='number'?c4:c3;
+  {const N=B.length,Y=new Float32Array(N*3),PT=new Float32Array(N),rb=rng(23),BG=bodyGeo();const cc4=typeof c4==='number'?c4:c3;
     for(let i=0;i<N;i++){let x=P[i*3],y=P[i*3+1],z=P[i*3+2],v;
       if(i<c1&&rb()<.76){v=BG.pick(rb)}
-      else if(i<c3){v={x:x*.25,y:1.8+(y-.12)*.25,z:z*.25}}
-      else if(i<cc4){const t=Math.min(1,Math.max(0,(-1.08-y)/2));v={x:x*.55,y:1.6-t*1.85,z:-.04+(z+.42+.1*Math.sin(t*3.4))*.5}}
+      else if(i<c3){v={x:x*.25,y:1.8+(y-.12)*.25,z:z*.25,part:0}}
+      else if(i<cc4){const t=Math.min(1,Math.max(0,(-1.08-y)/2));v={x:x*.55,y:1.6-t*1.85,z:-.04+(z+.42+.1*Math.sin(t*3.4))*.5,part:7}}
       else v=BG.pick(rb);
-      Y[i*3]=v.x;Y[i*3+1]=v.y;Y[i*3+2]=v.z}
-    geo.setAttribute('aY',new THREE.BufferAttribute(Y,3))}
+      Y[i*3]=v.x;Y[i*3+1]=v.y;Y[i*3+2]=v.z;PT[i]=v.part??7}
+    geo.setAttribute('aY',new THREE.BufferAttribute(Y,3));geo.setAttribute('aPart',new THREE.BufferAttribute(PT,1))}
   geo.setAttribute('aU',new THREE.BufferAttribute(new Float32Array(P),3));geo.setAttribute('aUC',new THREE.BufferAttribute(new Float32Array(B.length*3).fill(.6),3));
   brain=new THREE.Points(geo,matB);brain.frustumCulled=false;G.add(brain);
 }
@@ -301,7 +314,7 @@ function layout(){
 function bez(a,b,lift){const m=a.clone().add(b).multiplyScalar(.5);const out=m.clone().multiplyScalar(lift).add(new THREE.Vector3(0,.12,0));const c=new THREE.QuadraticBezierCurve3(a,out,b);return c.getPoints(24)}
 function buildGraph(){
   if(!R)return;
-  layout();if(V&&V.y>.001){const bd=bodyLayout(),e=V.y*V.y*(3-2*V.y);for(const id in NP)if(bd[id])NP[id]=NP[id].clone().lerp(bd[id],e)}nodeIdx={};baseSz={};
+  layout();if(V&&V.y>.001){const bd=bodyLayout(),e=V.y*V.y*(3-2*V.y);for(const id in NP)if(bd[id]){NP[id]=NP[id].clone().lerp(bd[id],e);const pr=proj(id);if(pr&&EX.built)NP[id].addScaledVector(uB.uOff.value[partOfArea(pr.area)],e)}}nodeIdx={};baseSz={};
   for(const o of [nodesO,linksO,pulsesO])if(o){G.remove(o);o.geometry.dispose()}
   const P=[],C=[],Z=[],A=[],LP=[],LC=[];curves=[];pulses=[];
   const col=h=>new THREE.Color(h);
@@ -425,7 +438,8 @@ function loop(now){
     if(f>=1){stage.classList.remove('morph');morph=null}}
   {const vis=uB.uM.value<.03;for(const o of [nodesO,linksO,pulsesO])if(o)o.visible=vis}
   V.y+=(V.yT-V.y)*(1-Math.pow(.18,dt));if(Math.abs(V.yT-V.y)<.0015)V.y=V.yT;uB.uY.value=V.y;
-  if(Math.abs(V.y-lastY)>.004||(V.y===V.yT&&lastY!==V.y)){lastY=V.y;buildGraph()}
+  const exMoved=stepExplode(dt);
+  if(Math.abs(V.y-lastY)>.004||(V.y===V.yT&&lastY!==V.y)||exMoved){lastY=V.y;buildGraph()}
   uB.uTime.value=T;uB.uFK.value=V.fk*(1-uB.uM.value);
   G.updateMatrixWorld();stepFire();stepPulses(dt*(reduce?.4:1));stepLabels();R.render(scene,cam);
 }
@@ -1357,12 +1371,30 @@ window.menteAPI={
   grab(x,y){if(MODE!=='rede')return null;const h=nPick(x,y);if(!h)return null;const w=toW(x,y);h.fx=h.x;h.fy=h.y;h.ox=h.x-w.x;h.oy=h.y-w.y;return h},
   drag(dx,dy,node,x,y){
     if(MODE==='rede'){if(node){const w=toW(x,y);node.fx=w.x+node.ox;node.fy=w.y+node.oy;nAlpha=Math.max(nAlpha,.3);return'Puxando o ponto'}NV.x+=dx;NV.y+=dy;NVT=null;return'Movendo'}
-    if(!V||!R)return'';V.ryT+=dx*.006;V.rxT=Math.max(-1.3,Math.min(1.3,V.rxT+dy*.006));hold=T+4;return'Girando'},
+    if(!V||!R)return'';const g=.008*(1+Math.min(1,Math.hypot(dx,dy)/40)),ax=dx*g,ay=dy*g;V.ryT+=ax;V.ry+=ax;const rx=Math.max(-1.3,Math.min(1.3,V.rxT+ay));V.rx+=rx-V.rxT;V.rxT=rx;hold=T+4;return'Girando'},
   release(node){if(node){node.fx=null;node.fy=null}},
-  zoom(f,x,y){if(MODE==='rede'){netZoom(f,x,y);return}if(V&&R){V.dT=Math.min(10,Math.max(2,V.dT/f));hold=T+4}},
-  overview(){if(sel)select(null);else if(MODE==='rede')netFit();else if(V&&R)unfocus()},
+  zoom(f,x,y){if(MODE==='rede'){netZoom(f,x,y);return}if(V&&R){const d=Math.min(10,Math.max(2,V.dT/f));V.d+=d-V.dT;V.dT=d;hold=T+4}},
+  overview(){const was=EX.kT>0;EX.kT=0;if(sel)select(null);else if(MODE==='rede')netFit();else if(V&&R)unfocus();return was},
+  /* Vista explodida (só na visão Sistema nervoso) */
+  body:()=>MODE==='corpo'&&!!(V&&R)&&V.y>.9,
+  exploded:()=>EX.k,
+  explode(d){if(MODE!=='corpo'||!V)return EX.kT;const was=EX.kT;EX.kT=Math.max(0,Math.min(1.4,EX.kT+d));if(!was&&EX.kT){if(sel)select(null);let ry=Math.round(V.ryT/6.2832)*6.2832;V.ryT=ry;V.rxT=.04;V.gxT=0;V.gyT=.02;V.dT=homeD()}V.dT=Math.min(10,Math.max(2,V.dT+(EX.kT-was)*homeD()*.5));hold=T+6;return EX.kT},
+  parts(){if(MODE!=='corpo'||!V||!R)return[];const w=stage.clientWidth,h=stage.clientHeight,out=[],e=V.y*V.y*(3-2*V.y);
+    for(let i=0;i<7;i++){const as=S.areas.filter(a=>partOfArea(a.id)===i);if(i&&!as.length)continue;
+      const v=partCenter(i).add(uB.uOff.value[i]).multiplyScalar(e).applyMatrix4(G.matrixWorld);const z=v.z;v.project(cam);
+      const ps=S.projects.filter(p=>as.some(a=>a.id===p.area)),tk=ps.flatMap(p=>p.tasks);
+      out.push({i,x:(v.x+1)/2*w,y:(1-v.y)/2*h,ok:v.z<1,name:i?as.map(a=>a.name).join(' · '):TR('Cabeça'),color:i?as[0].color:'#9fdcff',held:EX.hold===i,n:ps.length,done:tk.length?tk.filter(t=>t.d).length/tk.length:0})}
+    return out},
+  hud(){if(MODE!=='corpo'||!V||!R)return null;const w=stage.clientWidth,h=stage.clientHeight,e=V.y*V.y*(3-2*V.y),P=v=>{v.multiplyScalar(e).applyMatrix4(G.matrixWorld);v.project(cam);return{x:(v.x+1)/2*w,y:(1-v.y)/2*h,ok:v.z<1}};
+    const fy=-2.2-EX.k*.3,rr=.95+EX.k*.55;return{k:EX.k,core:P(new THREE.Vector3(0,.6,0).add(uB.uOff.value[7])),floor:Array.from({length:48},(_,j)=>P(new THREE.Vector3(Math.cos(j/48*6.2832)*rr,fy,Math.sin(j/48*6.2832)*rr)))}},
+  grabPart(x,y){if(MODE!=='corpo'||EX.k<.25)return -1;let best=-1,bd=Math.min(stage.clientWidth,stage.clientHeight)*.16;
+    for(const o of this.parts()){if(!o.ok)continue;const d=Math.hypot(o.x-x,o.y-y);if(d<bd){bd=d;best=o.i}}EX.hold=best;return best},
+  dragPart(dx,dy){const i=EX.hold;if(i<0)return'';const rt=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,0),up=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,1),q=new THREE.Quaternion();
+    G.getWorldQuaternion(q).invert();rt.applyQuaternion(q);up.applyQuaternion(q);const c=partCenter(i).add(uB.uOff.value[i]).applyMatrix4(G.matrixWorld);
+    const sc=2*cam.position.distanceTo(c)*Math.tan(cam.fov*Math.PI/360)/stage.clientHeight;EX.pv[i].addScaledVector(rt,dx*sc).addScaledVector(up,-dy*sc);hold=T+4;return'Puxando a peça'},
+  releasePart(){const i=EX.hold;EX.hold=-1;return i},
   /* usados pelos testes */
-  view:()=>({ryT:V?V.ryT:0,dT:V?V.dT:0,nx:NV.x,ny:NV.y,sel,mode:MODE,count:S.projects.length}),
+  view:()=>({ex:EX.k,exT:EX.kT,pv:EX.pv.map(v=>+v.length().toFixed(3)),ryT:V?V.ryT:0,dT:V?V.dT:0,nx:NV.x,ny:NV.y,sel,mode:MODE,count:S.projects.length}),
   targets(){const r=(MODE==='rede'?net:stage).getBoundingClientRect(),out=[];
     if(MODE==='rede'){for(const n of NN)if(n.p){const x=n.x*NV.k+r.width/2+NV.x+dOffX(),y=n.y*NV.k+r.height/2+NV.y+nOffY();if(nPick(x,y)===n)out.push({id:n.p.id,x,y})}return out}
     if(!V||!R)return out;for(const p of S.projects){if(!NP[p.id])continue;const s=scr(p.id);if(s.ok&&pick(s.x,s.y)===p.id)out.push({id:p.id,x:s.x,y:s.y})}return out},

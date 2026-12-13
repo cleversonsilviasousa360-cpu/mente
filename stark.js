@@ -20,6 +20,14 @@ A.addText({
   'Movendo': 'Moving',
   'Puxando o ponto': 'Pulling the point',
   'Zoom': 'Zoom',
+  'Desmontando': 'Taking apart',
+  'Montando': 'Putting together',
+  'Puxando a peça': 'Pulling the piece',
+  'Encaixou': 'Snapped in',
+  'Corpo montado': 'Body assembled',
+  'Cabeça': 'Head',
+  'Mãos abertas se afastando': 'Open hands moving apart',
+  '· desmontar o corpo': '· take the body apart',
   'Visão geral': 'Overview',
   'Pinça e arraste': 'Pinch and drag',
   '· girar ou mover': '· rotate or move',
@@ -58,6 +66,7 @@ body.stark #stk{display:block}
 #stkHelp span{font:12px/1.3 Inter,sans-serif;color:var(--ink);background:rgba(6,12,24,.82);border:1px solid rgba(95,208,255,.35);border-radius:20px;padding:6px 11px}
 #stkHelp b{color:var(--hi);font-weight:600}
 #stkHelp.off{opacity:0}
+#stkHelp .bd{display:none}body.stk-corpo #stkHelp .bd{display:inline}
 #stkMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 13px Sora,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--hi);text-shadow:0 0 12px rgba(95,208,255,.8);opacity:0;transition:opacity .4s}
 #stkMsg.on{opacity:.9}
 @media (max-width:700px){#stkCam{width:112px;left:10px;bottom:auto;top:58px}#stkHelp{top:auto;bottom:90px}#stk .cn{display:none}}
@@ -76,7 +85,7 @@ zi.before(btn);
 const box = document.createElement('div');
 box.id = 'stk';
 box.innerHTML = `<div class="scan"></div><canvas></canvas><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>
-<div id="stkHelp"><span><b>Pinça e arraste</b> · girar ou mover</span><span><b>Pinça rápida</b> · abrir o projeto</span><span><b>Duas pinças</b> · afastar ou aproximar</span><span><b>Punho fechado</b> · voltar à visão geral</span></div>
+<div id="stkHelp"><span><b>Pinça e arraste</b> · girar ou mover</span><span><b>Pinça rápida</b> · abrir o projeto</span><span><b>Duas pinças</b> · afastar ou aproximar</span><span><b>Punho fechado</b> · voltar à visão geral</span><span class="bd"><b>Mãos abertas se afastando</b> · desmontar o corpo</span></div>
 <div id="stkMsg"></div>
 <div id="stkCam"><video playsinline muted></video><div class="st"><i></i><span>Modo Stark</span></div></div>`;
 document.body.appendChild(box);
@@ -84,8 +93,20 @@ const cv = box.querySelector('canvas'), g = cv.getContext('2d'), video = box.que
 const stTxt = box.querySelector('#stkCam .st span'), help = box.querySelector('#stkHelp'), msgEl = box.querySelector('#stkMsg');
 const T_ = s => A.tr(s), toast = m => A.toast(m);
 
-let on = false, landmarker = null, stream = null, raf = 0, lastVT = -1, helpT = 0, msgT = 0;
-const S_ = { hands: [], cur: null, pinch: null, zoomD: 0, fist0: 0, fistDone: false, lost: 0, mode: '' };
+let on = false, landmarker = null, stream = null, raf = 0, vfc = 0, lastVT = -1, helpT = 0, msgT = 0, lastDraw = 0;
+const PERF = { fps: 0, last: 0, shown: 0 };
+const S_ = { hands: [], cur: null, pinch: null, zoomD: 0, openD: 0, fist0: 0, fistDone: false, lost: 0, mode: '', coast: null, fx: null, fy: null };
+
+/* Filtro "One Euro": parado fica firme (sem tremer), rápido fica solto (sem atraso). */
+const oeA = (c, dt) => 1 / (1 + 1 / (2 * Math.PI * c * dt));
+function oe(f, v, t) {
+  if (f.x === null) { f.x = v; f.t = t; f.dx = 0; return v; }
+  const dt = Math.max(.004, (t - f.t) / 1000); f.t = t;
+  f.dx += ((v - f.x) / dt - f.dx) * oeA(1, dt);
+  f.x += (v - f.x) * oeA(1.6 + .025 * Math.abs(f.dx), dt);
+  return f.x;
+}
+const newOE = () => ({ x: null, t: 0, dx: 0 });
 
 /* ---------- geometria da mão ---------- */
 const ASP = () => (video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 4 / 3);
@@ -103,16 +124,16 @@ function feat(lm, prev) {
   const ext = [[8, 6], [12, 10], [16, 14], [20, 18]].filter(([t, p]) => d2(lm[0], lm[t]) > d2(lm[0], lm[p]) * 1.12).length;
   const pr = d2(lm[4], lm[8]) / size, reach = d2(lm[0], lm[8]) / size;
   const was = prev && prev.pinch;
-  const pinch = reach > .95 && (was ? pr < .52 : pr < .34);
+  const pinch = reach > .95 && (was ? pr < .55 : pr < .38);
   const fist = !pinch && ext === 0 && reach < .95;
   const mid = { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 };
   return { lm, size, ext, pinch, fist, mid };
 }
 
 /* ---------- ações na Mente (pela ponte do app.js) ---------- */
-function overview() { A.overview(); flash('Visão geral'); }
+function overview() { flash(A.overview() ? 'Corpo montado' : 'Visão geral'); }
 function flash(s) { msgEl.textContent = T_(s); msgEl.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => msgEl.classList.remove('on'), 900); }
-function releaseNode(p) { if (p && p.node) { A.release(p.node); p.node = null; } }
+function releaseNode(p) { if (p && p.node) { A.release(p.node); p.node = null; } if (p && p.part >= 0) { A.releasePart(); p.part = -1; } }
 
 /* ---------- interpretação dos gestos (uma chamada por quadro da câmera) ---------- */
 function feed(list, now) {
@@ -126,17 +147,18 @@ function feed(list, now) {
   if (!hands.length) {
     if (S_.pinch) { releaseNode(S_.pinch); S_.pinch = null; }
     if (!S_.lost) S_.lost = now;
-    if (now - S_.lost > 400) { S_.cur = null; S_.zoomD = 0; S_.mode = ''; }
+    S_.palms = null;
+    if (now - S_.lost > 400) { S_.cur = null; S_.fx = S_.fy = null; S_.zoomD = 0; S_.mode = ''; }
     status(hands.length);
     return;
   }
   S_.lost = 0;
   const primary = hands.find(h => S_.pinch && h.side === S_.pinch.side) || hands.find(h => h.pinch) || hands[0];
 
-  // Cursor suavizado: mais firme parado, mais solto rápido.
+  // Cursor suavizado (One Euro).
   const tgt = primary.px;
-  if (!S_.cur) S_.cur = { ...tgt };
-  else { const sp = Math.hypot(tgt.x - S_.cur.x, tgt.y - S_.cur.y), a = Math.min(.85, .3 + sp * .012); S_.cur.x += (tgt.x - S_.cur.x) * a; S_.cur.y += (tgt.y - S_.cur.y) * a; }
+  if (!S_.fx) { S_.fx = newOE(); S_.fy = newOE(); }
+  S_.cur = { x: oe(S_.fx, tgt.x, now), y: oe(S_.fy, tgt.y, now) };
   const cx = S_.cur.x, cy = S_.cur.y;
 
   // Duas pinças: zoom.
@@ -144,29 +166,47 @@ function feed(list, now) {
   if (pinched.length >= 2) {
     const [a, b] = pinched, d = Math.hypot(a.px.x - b.px.x, a.px.y - b.px.y);
     if (S_.pinch) { releaseNode(S_.pinch); S_.pinch.zoomed = true; }
+    S_.coast = null;
     if (S_.zoomD) A.zoom(Math.pow(d / S_.zoomD, 1.3), (a.px.x + b.px.x) / 2, (a.px.y + b.px.y) / 2);
     S_.zoomD = d; S_.mode = 'Zoom'; status(hands.length); return;
   }
   S_.zoomD = 0;
 
+  // Duas mãos abertas (visão Sistema nervoso): afastar desmonta o corpo, aproximar monta.
+  const opens = hands.filter(h => !h.pinch && !h.fist && h.ext >= 3);
+  if (opens.length >= 2 && A.body() && !S_.pinch) {
+    const [a, b] = opens, pa = toPx(a.lm[9], true, r), pb = toPx(b.lm[9], true, r), d = Math.hypot(pa.x - pb.x, pa.y - pb.y);
+    S_.coast = null;
+    if (d < r.width * .1) { if (A.exploded() > .02 || S_.openD) A.explode(-2); S_.mode = 'Montando'; }
+    else if (S_.openD) { const dd = d - S_.openD; if (Math.abs(dd) > 1) { A.explode(dd / (r.width * .42)); S_.mode = dd > 0 ? 'Desmontando' : 'Montando'; } }
+    S_.openD = d; S_.palms = [pa, pb]; S_.cur = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 }; S_.fx = S_.fy = null;
+    status(hands.length); return;
+  }
+  S_.openD = 0; S_.palms = null;
+
   // Punho fechado segurado: visão geral.
   if (primary.fist) {
     if (!S_.fist0) S_.fist0 = now;
-    if (!S_.fistDone && now - S_.fist0 > 650) { S_.fistDone = true; overview(); }
+    S_.coast = null;
+    if (!S_.fistDone && now - S_.fist0 > 600) { S_.fistDone = true; overview(); }
   } else { S_.fist0 = 0; S_.fistDone = false; }
 
   // Pinça: arrastar, ou clique se for rápida e parada.
   if (primary.pinch) {
     if (!S_.pinch) {
-      S_.pinch = { side: primary.side, t0: now, moved: 0, x: cx, y: cy, zoomed: false };
+      S_.pinch = { side: primary.side, t0: now, moved: 0, x: cx, y: cy, zoomed: false, vx: 0, vy: 0, lt: now }; S_.coast = null;
       S_.pinch.node = A.grab(cx, cy);
+      S_.pinch.part = A.body() && A.exploded() > .25 ? A.grabPart(cx, cy) : -1;
     } else {
-      const p = S_.pinch, dx = cx - p.x, dy = cy - p.y; p.x = cx; p.y = cy; p.moved += Math.abs(dx) + Math.abs(dy);
-      if (p.moved > 18 && !p.zoomed) S_.mode = A.drag(dx, dy, p.node, cx, cy) || S_.mode;
+      const p = S_.pinch, dx = cx - p.x, dy = cy - p.y, ft = Math.max(8, now - p.lt); p.x = cx; p.y = cy; p.lt = now; p.moved += Math.abs(dx) + Math.abs(dy);
+      p.vx = p.vx * .4 + (dx / ft) * .6; p.vy = p.vy * .4 + (dy / ft) * .6;   // px por ms, para a inércia
+      if (p.moved > 8 && !p.zoomed) S_.mode = (p.part >= 0 ? A.dragPart(dx, dy) : A.drag(dx, dy, p.node, cx, cy)) || S_.mode;
     }
   } else if (S_.pinch) {
-    const p = S_.pinch; S_.pinch = null; releaseNode(p);
-    if (!p.zoomed && p.moved < 26 && now - p.t0 < 650) A.click(p.x, p.y);
+    const p = S_.pinch, hadNode = !!p.node || p.part >= 0; S_.pinch = null; releaseNode(p);
+    if (p.part >= 0) { const i = A.releasePart(); if (p.moved > 22) { flash('Encaixou'); SNAPS.push({ i, t: now }); } }
+    if (!p.zoomed && p.moved < 22 && now - p.t0 < 650) A.click(p.x, p.y);
+    else if (!p.zoomed && !hadNode && Math.hypot(p.vx, p.vy) > .15) S_.coast = { vx: p.vx, vy: p.vy };   // solta com embalo
     S_.mode = '';
   } else {
     A.hover(cx, cy); S_.mode = '';
@@ -175,7 +215,8 @@ function feed(list, now) {
 }
 function status(n) {
   const t = !n ? 'Mostre a mão para a câmera' : S_.mode || (n > 1 ? 'Duas mãos' : 'Mão detectada');
-  if (stTxt.dataset.t !== t) { stTxt.dataset.t = t; stTxt.textContent = T_(t); }
+  const f = PERF.shown ? ` · ${PERF.shown} fps` : '';
+  if (stTxt.dataset.t !== t + f) { stTxt.dataset.t = t + f; stTxt.textContent = T_(t) + f; }
 }
 
 /* ---------- desenho do holograma ---------- */
@@ -189,8 +230,17 @@ function place() {
   return r;
 }
 function draw(now) {
+  const fdt = lastDraw ? Math.min(50, now - lastDraw) : 16; lastDraw = now;
+  if (S_.coast && !S_.pinch && A.screen === 'mente') {
+    const c = S_.coast, k = Math.exp(-fdt / 320);
+    A.drag(c.vx * fdt, c.vy * fdt, null, 0, 0);
+    c.vx *= k; c.vy *= k;
+    if (Math.hypot(c.vx, c.vy) < .02) S_.coast = null;
+  }
   const r = place();
   g.clearRect(0, 0, r.width, r.height);
+  document.body.classList.toggle('stk-corpo', A.mode === 'corpo');
+  if (A.mode === 'corpo') drawBody(now);
   g.lineCap = 'round';
   for (const h of S_.hands) {
     const P = h.lm.map(p => toPx(p, false, r)), col = h.pinch ? '255,181,71' : '95,208,255';
@@ -200,6 +250,7 @@ function draw(now) {
     g.fillStyle = `rgba(${col},.95)`;
     for (const [i, p] of P.entries()) { g.beginPath(); g.arc(p.x, p.y, i % 4 === 0 && i ? 3.6 : 2.4, 0, 6.283); g.fill(); }
   }
+  drawGestures(now);
   if (S_.cur) {
     const { x, y } = S_.cur, pz = !!S_.pinch || S_.mode === 'Zoom', t = now / 1000;
     const col = pz ? '255,181,71' : '95,208,255', rr = pz ? 11 : 17;
@@ -214,6 +265,96 @@ function draw(now) {
   g.shadowBlur = 0;
 }
 
+const SNAPS = [];
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawBody(now) {
+  const H = A.hud(); if (!H) return;
+  const t = now / 1000, k = H.k, al = Math.min(1, k / .45), W = cv.clientWidth;
+  g.save();
+  // Base de holograma sob o corpo: anéis girando.
+  const F = H.floor.filter(p => p.ok);
+  if (F.length > 24) {
+    for (const [sc, dash, sp, a] of [[1, [10, 8], 30, .5], [.72, [2, 9], -45, .4]]) {
+      const cx = F.reduce((s, p) => s + p.x, 0) / F.length, cy = F.reduce((s, p) => s + p.y, 0) / F.length;
+      g.beginPath(); H.floor.forEach((p, j) => { const x = cx + (p.x - cx) * sc, y = cy + (p.y - cy) * sc; j ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
+      g.setLineDash(dash); g.lineDashOffset = -t * sp; g.strokeStyle = `rgba(95,208,255,${a * (.45 + .55 * al)})`; g.lineWidth = 1.4;
+      g.shadowColor = 'rgba(95,208,255,.9)'; g.shadowBlur = 10; g.stroke();
+    }
+    g.setLineDash([]);
+  }
+  if (k < .12) { g.restore(); return; }
+  const parts = A.parts(), c = H.core;
+  // Feixes de energia do núcleo até cada peça.
+  for (const o of parts) {
+    if (!o.ok || !c.ok) continue;
+    const mx = (c.x + o.x) / 2, my = (c.y + o.y) / 2 - Math.abs(o.x - c.x) * .18;
+    const gr = g.createLinearGradient(c.x, c.y, o.x, o.y); gr.addColorStop(0, `rgba(95,208,255,${.5 * al})`); gr.addColorStop(1, rgba(o.color, .85 * al));
+    g.strokeStyle = gr; g.lineWidth = o.held ? 2.2 : 1.3; g.shadowColor = o.color; g.shadowBlur = 8;
+    g.setLineDash([6, 7]); g.lineDashOffset = -t * 40;
+    g.beginPath(); g.moveTo(c.x, c.y); g.quadraticCurveTo(mx, my, o.x, o.y); g.stroke(); g.setLineDash([]);
+    for (const off of [0, .5]) {   // pulsos de luz correndo pelo feixe
+      const u = (t * .7 + o.i * .137 + off) % 1, x = (1 - u) ** 2 * c.x + 2 * (1 - u) * u * mx + u * u * o.x, y = (1 - u) ** 2 * c.y + 2 * (1 - u) * u * my + u * u * o.y;
+      g.fillStyle = rgba(o.color, al); g.shadowBlur = 12; g.beginPath(); g.arc(x, y, 2.2, 0, 6.283); g.fill();
+    }
+  }
+  if (c.ok) { g.shadowColor = 'rgba(95,208,255,1)'; g.shadowBlur = 18; g.strokeStyle = `rgba(95,208,255,${.8 * al})`; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(c.x, c.y, 9 + Math.sin(t * 3) * 2, 0, 6.283); g.stroke(); g.beginPath(); g.arc(c.x, c.y, 16, t, t + 2); g.stroke(); }
+  // Cartões das peças.
+  g.textBaseline = 'middle';
+  for (const o of parts) {
+    if (!o.ok) continue;
+    const side = o.x < W / 2 ? -1 : 1, lx = o.x + side * 40, ly = o.y - 34, name = o.name.toUpperCase();
+    g.font = '600 12px Sora, Inter, sans-serif'; const tw = g.measureText(name).width;
+    const sub = o.i ? `${o.n} ${o.n === 1 ? 'projeto' : 'projetos'} · ${Math.round(o.done * 100)}%` : '', bw = Math.max(tw, 104) + 26, bh = o.i ? 46 : 26;
+    const bx = side > 0 ? lx + 14 : lx - 14 - bw, by = ly - 13, rev = Math.min(1, al * 1.2);
+    g.globalAlpha = rev; g.shadowColor = o.color; g.shadowBlur = o.held ? 22 : 10;
+    g.strokeStyle = rgba(o.color, o.held ? 1 : .8); g.lineWidth = o.held ? 1.8 : 1;
+    g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(lx, ly); g.lineTo(side > 0 ? bx : bx + bw, ly); g.stroke();
+    g.fillStyle = rgba(o.color, 1); g.beginPath(); g.arc(o.x, o.y, o.held ? 6 : 3.5, 0, 6.283); g.fill();
+    g.beginPath(); g.arc(o.x, o.y, (o.held ? 12 : 8) + Math.sin(t * 4 + o.i) * 1.5, 0, 6.283); g.stroke();
+    g.shadowBlur = o.held ? 26 : 0; rrect(bx, by, bw * rev, bh, 6); g.fillStyle = 'rgba(4,10,22,.86)'; g.fill(); g.stroke();
+    g.shadowBlur = 0; g.fillStyle = rgba(o.color, 1); g.fillRect(bx, by + 4, 3, bh - 8);
+    g.save(); rrect(bx, by, bw * rev, bh, 6); g.clip();
+    g.fillStyle = rgba(o.color, 1); g.fillText(name, bx + 12, by + 13);
+    if (o.i) {
+      g.font = '11px Inter, sans-serif'; g.fillStyle = 'rgba(220,235,255,.75)'; g.fillText(sub, bx + 12, by + 29);
+      g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(bx + 12, by + 38, bw - 24, 3);
+      g.fillStyle = rgba(o.color, 1); g.fillRect(bx + 12, by + 38, (bw - 24) * o.done, 3);
+    }
+    g.restore();
+  }
+  g.globalAlpha = 1;
+  // Onda de encaixe quando uma peça volta.
+  for (let j = SNAPS.length - 1; j >= 0; j--) {
+    const sn = SNAPS[j], u = Math.max(0, (now - sn.t) / 700), o = parts.find(q => q.i === sn.i);
+    if (u >= 1 || !o) { SNAPS.splice(j, 1); continue; }
+    g.strokeStyle = rgba(o.color, 1 - u); g.lineWidth = 2.5 * (1 - u); g.shadowColor = o.color; g.shadowBlur = 16;
+    g.beginPath(); g.arc(o.x, o.y, 10 + u * 70, 0, 6.283); g.stroke();
+  }
+  g.restore();
+}
+function drawGestures(now) {
+  g.save();
+  // Medidor entre as palmas enquanto desmonta/monta.
+  if (S_.palms) {
+    const [a, b] = S_.palms, k = A.exploded(), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    g.strokeStyle = 'rgba(95,208,255,.8)'; g.lineWidth = 1.5; g.shadowColor = 'rgba(95,208,255,1)'; g.shadowBlur = 12;
+    g.setLineDash([4, 6]); g.lineDashOffset = -now / 25; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]);
+    for (const p of [a, b]) { g.beginPath(); g.arc(p.x, p.y, 10, 0, 6.283); g.stroke(); }
+    g.beginPath(); g.arc(mx, my, 22, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, k / 1.4)); g.lineWidth = 3; g.stroke();
+    g.font = '600 11px Sora, Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(95,208,255,1)';
+    g.fillText(Math.round(Math.min(1, k / 1.4) * 100) + '%', mx, my);
+  }
+  // Anel enchendo enquanto segura o punho fechado.
+  if (S_.fist0 && !S_.fistDone && S_.cur) {
+    const u = Math.min(1, (now - S_.fist0) / 600);
+    g.strokeStyle = 'rgba(255,181,71,.95)'; g.lineWidth = 3; g.shadowColor = 'rgba(255,181,71,1)'; g.shadowBlur = 14;
+    g.beginPath(); g.arc(S_.cur.x, S_.cur.y, 28, -Math.PI / 2, -Math.PI / 2 + 6.283 * u); g.stroke();
+  }
+  g.restore();
+}
+
 /* ---------- câmera e modelo ---------- */
 async function loadModel() {
   if (landmarker) return landmarker;
@@ -225,16 +366,24 @@ async function loadModel() {
   catch (e) { landmarker = await HandLandmarker.createFromOptions(files, opts('CPU')); }
   return landmarker;
 }
+function detect() {
+  if (!on || !landmarker || video.readyState < 2 || video.currentTime === lastVT || A.screen !== 'mente') return;
+  lastVT = video.currentTime;
+  const t = performance.now();
+  try {
+    const res = landmarker.detectForVideo(video, t);
+    feed((res.landmarks || []).map((lm, i) => ({ lm, side: res.handedness?.[i]?.[0]?.categoryName || res.handednesses?.[i]?.[0]?.categoryName || 'h' + i })), t);
+  } catch (e) { return; /* quadro perdido */ }
+  if (PERF.last) { const f = 1000 / Math.max(1, t - PERF.last); PERF.fps = PERF.fps ? PERF.fps * .9 + f * .1 : f; }
+  PERF.last = t;
+  if (!PERF.st || t - PERF.st > 1000) { PERF.st = t; PERF.shown = Math.round(PERF.fps); }
+}
+const hasVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+function onVideoFrame() { if (!on) { vfc = 0; return; } vfc = video.requestVideoFrameCallback(onVideoFrame); if (!document.hidden) detect(); }
 function tick(now) {
   raf = requestAnimationFrame(tick);
   if (!on || document.hidden) return;
-  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT && A.screen === 'mente') {
-    lastVT = video.currentTime;
-    try {
-      const res = landmarker.detectForVideo(video, now);
-      feed((res.landmarks || []).map((lm, i) => ({ lm, side: res.handedness?.[i]?.[0]?.categoryName || res.handednesses?.[i]?.[0]?.categoryName || 'h' + i })), now);
-    } catch (e) { /* quadro perdido */ }
-  }
+  if (!hasVFC) detect();
   draw(now);
 }
 async function start() {
@@ -243,7 +392,7 @@ async function start() {
   btn.classList.add('busy');
   try {
     stTxt.textContent = T_('Ligando a câmera…');
-    const camP = navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    const camP = navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false });
     const modP = loadModel();
     modP.catch(() => {});
     stream = await camP;
@@ -251,6 +400,7 @@ async function start() {
     on = true; document.body.classList.add('stark'); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
     help.classList.remove('off'); clearTimeout(helpT); helpT = setTimeout(() => help.classList.add('off'), 12000);
     if (!raf) raf = requestAnimationFrame(tick);
+    if (hasVFC && !vfc) vfc = video.requestVideoFrameCallback(onVideoFrame);
     if (!landmarker) stTxt.textContent = T_('Carregando a visão das mãos…');
     toast('Modo Stark ligado. A câmera é processada só neste aparelho, nenhuma imagem sai daqui.');
     await modP;
@@ -267,10 +417,11 @@ function stop(quiet) {
   const was = on;
   on = false;
   if (stream) { for (const t of stream.getTracks()) t.stop(); stream = null; }
-  video.srcObject = null; lastVT = -1;
+  if (vfc && hasVFC) { video.cancelVideoFrameCallback(vfc); vfc = 0; }
+  video.srcObject = null; lastVT = -1; PERF.fps = PERF.last = PERF.shown = 0;
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
   if (S_.pinch) releaseNode(S_.pinch);
-  Object.assign(S_, { hands: [], cur: null, pinch: null, zoomD: 0, fist0: 0, fistDone: false, lost: 0, mode: '' });
+  Object.assign(S_, { palms: null, hands: [], cur: null, pinch: null, zoomD: 0, openD: 0, fist0: 0, fistDone: false, lost: 0, mode: '', coast: null, fx: null, fy: null });
   document.body.classList.remove('stark'); btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false');
   A.unhover();
   if (was && !quiet) toast('Modo Stark desligado.');
@@ -280,7 +431,7 @@ btn.addEventListener('click', () => (on ? stop() : start()));
 // Para testes: alimenta pontos de mão falsos sem câmera.
 window.menteStark = {
   feed: (hands, now) => { document.body.classList.add('stark'); feed(hands, now); draw(now ?? performance.now()); },
-  state: () => ({ on, mode: S_.mode, cur: S_.cur && { ...S_.cur }, pinch: !!S_.pinch, hands: S_.hands.map(h => ({ pinch: h.pinch, fist: h.fist, ext: h.ext })) }),
+  state: () => ({ on, mode: S_.mode, coast: !!S_.coast, cur: S_.cur && { ...S_.cur }, pinch: !!S_.pinch, hands: S_.hands.map(h => ({ pinch: h.pinch, fist: h.fist, ext: h.ext })) }),
   stop,
 };
 })();
