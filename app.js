@@ -146,8 +146,8 @@ S.settings=Object.assign({},DEF,S.settings||{});
 if(LANG==='en'&&!S.settings.enNamed){const M={Trabalho:'Work',Pessoal:'Personal',Estudos:'Studies',Ideias:'Ideas'};S.areas.forEach(a=>{if(M[a.name])a.name=M[a.name]});S.settings.enNamed=true}
 S.projects.forEach(p=>{if(!p.born)p.born=p.upd||today()});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const WEAK=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3;let LITE=false,AUTOLITE=WEAK;
-function qEff(){const q=S.settings.quality||'auto';return q==='leve'||(q==='auto'&&AUTOLITE)}
+const WEAK=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3;let LITE=false,AUTOLITE=WEAK;let STARKLITE=false;
+function qEff(){const q=S.settings.quality||'auto';return q==='leve'||STARKLITE||(q==='auto'&&AUTOLITE)}
 const PERF={n:0,t:0,bad:0,skip:0};
 function perfTick(dt){if((S.settings.quality||'auto')!=='auto'||LITE)return;if(PERF.skip<90){PERF.skip++;return}
   PERF.n++;PERF.t+=dt;if(PERF.t<3)return;const fps=PERF.n/PERF.t;PERF.n=PERF.t=0;
@@ -1400,6 +1400,7 @@ window.menteAPI={
     if(!V||!R)return out;for(const p of S.projects){if(!NP[p.id])continue;const s=scr(p.id);if(s.ok&&pick(s.x,s.y)===p.id)out.push({id:p.id,x:s.x,y:s.y})}return out},
   empty:(x,y)=>MODE==='rede'?!nPick(x,y):!pick(x,y),
   noSpin(){S.settings.spin=false},
+  lite(on){if(STARKLITE===!!on)return;STARKLITE=!!on;applyQ(true)},
 };
 }
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')&&location.hash!=='#vitrine')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

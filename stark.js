@@ -6,6 +6,7 @@
 const A = window.menteAPI;
 if (!A) return;
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
+const WURL = (document.currentScript && document.currentScript.src || 'stark.js').replace(/stark\.js/, 'stark-worker.js');
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
 A.addText({
@@ -243,12 +244,28 @@ function draw(now) {
   if (A.mode === 'corpo') drawBody(now);
   g.lineCap = 'round';
   for (const h of S_.hands) {
-    const P = h.lm.map(p => toPx(p, false, r)), col = h.pinch ? '255,181,71' : '95,208,255';
-    g.shadowColor = `rgba(${col},.9)`; g.shadowBlur = 14;
-    g.strokeStyle = `rgba(${col},.55)`; g.lineWidth = 2.2;
+    const P = h.lm.map(p => toPx(p, false, r)), col = h.pinch ? '255,181,71' : '95,208,255', t = now / 1000;
+    // Estrutura bem discreta, só para dar forma à mão.
+    g.shadowBlur = 0; g.strokeStyle = `rgba(${col},.24)`; g.lineWidth = 1.1;
     g.beginPath(); for (const [a, b] of BONES) { g.moveTo(P[a].x, P[a].y); g.lineTo(P[b].x, P[b].y); } g.stroke();
-    g.fillStyle = `rgba(${col},.95)`;
-    for (const [i, p] of P.entries()) { g.beginPath(); g.arc(p.x, p.y, i % 4 === 0 && i ? 3.6 : 2.4, 0, 6.283); g.fill(); }
+    // Palma: anel girando.
+    const pc = [0, 5, 9, 13, 17].reduce((o, i) => ({ x: o.x + P[i].x / 5, y: o.y + P[i].y / 5 }), { x: 0, y: 0 }), pr = Math.hypot(P[0].x - P[9].x, P[0].y - P[9].y) * .26;
+    g.shadowColor = `rgba(${col},1)`; g.shadowBlur = 12; g.strokeStyle = `rgba(${col},.5)`; g.lineWidth = 1.4;
+    g.beginPath(); g.arc(pc.x, pc.y, pr, t * 1.5, t * 1.5 + 4.2); g.stroke();
+    g.fillStyle = `rgba(${col},.35)`; g.beginPath(); g.arc(pc.x, pc.y, 2.5, 0, 6.283); g.fill();
+    // Juntas pequenas e apagadas.
+    g.shadowBlur = 0; g.fillStyle = `rgba(${col},.35)`;
+    for (const i of [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15, 17, 18, 19]) { g.beginPath(); g.arc(P[i].x, P[i].y, 1.6, 0, 6.283); g.fill(); }
+    // Pontas dos dedos: o destaque.
+    g.shadowColor = `rgba(${col},1)`; g.shadowBlur = 18;
+    for (const i of [4, 8, 12, 16, 20]) {
+      const big = i === 4 || i === 8;
+      g.fillStyle = `rgba(${col},.95)`; g.beginPath(); g.arc(P[i].x, P[i].y, big ? 4.5 : 3.4, 0, 6.283); g.fill();
+      g.strokeStyle = `rgba(${col},.45)`; g.lineWidth = 1; g.beginPath(); g.arc(P[i].x, P[i].y, big ? 9 : 7, 0, 6.283); g.stroke();
+    }
+    // Polegar e indicador ligados: fica claro quando a pinça vai fechar.
+    const near = Math.max(0, 1 - Math.hypot(P[4].x - P[8].x, P[4].y - P[8].y) / (pr * 4.6));
+    if (near > .05) { g.strokeStyle = `rgba(${col},${.25 + near * .7})`; g.lineWidth = 1 + near * 2; g.beginPath(); g.moveTo(P[4].x, P[4].y); g.lineTo(P[8].x, P[8].y); g.stroke(); }
   }
   drawGestures(now);
   if (S_.cur) {
@@ -356,27 +373,71 @@ function drawGestures(now) {
 }
 
 /* ---------- câmera e modelo ---------- */
-async function loadModel() {
-  if (landmarker) return landmarker;
+// Motor de detecção: num Worker (paralelo ao desenho) quando o navegador deixa; senão na linha principal.
+let engine = '', W = null, busy = false, startT = 0, liteOn = false;
+const DIAG = { engine: '', delegate: '', detMs: 0 };
+function loadWorker() {
+  return new Promise((ok, no) => {
+    if (!window.Worker || !window.createImageBitmap || !window.OffscreenCanvas) return no(new Error('sem worker'));
+    let w;
+    try { w = new Worker(WURL, { type: 'module' }); } catch (e) { return no(e); }
+    const tm = setTimeout(() => { w.terminate(); no(new Error('tempo esgotado')); }, 30000);
+    w.onerror = e => { clearTimeout(tm); w.terminate(); no(e); };
+    w.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'ready') { clearTimeout(tm); DIAG.delegate = m.delegate; w.onmessage = onWorker; w.onerror = null; ok(w); }
+      else if (m.type === 'fail') { clearTimeout(tm); w.terminate(); no(new Error(m.error)); }
+    };
+    w.postMessage({ type: 'init' });
+  });
+}
+async function loadMain() {
   const { FilesetResolver, HandLandmarker } = await import(MP + '/vision_bundle.mjs');
   const files = await FilesetResolver.forVisionTasks(MP + '/wasm');
   const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2,
     minHandDetectionConfidence: .6, minHandPresenceConfidence: .6, minTrackingConfidence: .5 });
-  try { landmarker = await HandLandmarker.createFromOptions(files, opts('GPU')); }
-  catch (e) { landmarker = await HandLandmarker.createFromOptions(files, opts('CPU')); }
-  return landmarker;
+  try { landmarker = await HandLandmarker.createFromOptions(files, opts('GPU')); DIAG.delegate = 'GPU'; }
+  catch (e) { landmarker = await HandLandmarker.createFromOptions(files, opts('CPU')); DIAG.delegate = 'CPU'; }
+}
+async function loadModel() {
+  if (engine) return;
+  try { W = await loadWorker(); engine = 'worker'; }
+  catch (e) { await loadMain(); engine = 'main'; }
+  DIAG.engine = engine;
+}
+function onWorker(e) {
+  const m = e.data; if (m.type !== 'res') return;
+  busy = false;
+  if (!on || m.error) return;
+  const t = performance.now();
+  feed(m.landmarks.map((lm, i) => ({ lm, side: m.sides[i] })), t);
+  perfMark(t, m.ms);
+}
+function perfMark(t, ms) {
+  DIAG.detMs = DIAG.detMs ? DIAG.detMs * .9 + ms * .1 : ms;
+  if (PERF.last) { const f = 1000 / Math.max(1, t - PERF.last); PERF.fps = PERF.fps ? PERF.fps * .9 + f * .1 : f; }
+  PERF.last = t;
+  if (!PERF.st || t - PERF.st > 1000) { PERF.st = t; PERF.shown = Math.round(PERF.fps); }
+  // Se a leitura das mãos ficar lenta, alivia o desenho do cérebro enquanto o Modo Stark estiver ligado.
+  if (!liteOn && startT && t - startT > 3500 && PERF.fps && PERF.fps < 24 && A.lite) { liteOn = true; A.lite(true); }
 }
 function detect() {
-  if (!on || !landmarker || video.readyState < 2 || video.currentTime === lastVT || A.screen !== 'mente') return;
+  if (!on || !engine || video.readyState < 2 || video.currentTime === lastVT || A.screen !== 'mente') return;
+  if (engine === 'worker') {
+    if (busy) return;
+    lastVT = video.currentTime; busy = true;
+    createImageBitmap(video, { resizeWidth: 384, resizeHeight: 288, resizeQuality: 'low' })
+      .then(bm => { if (!on) { bm.close(); busy = false; return; } W.postMessage({ type: 'frame', bitmap: bm, ts: performance.now() }, [bm]); })
+      .catch(() => { busy = false; });
+    return;
+  }
   lastVT = video.currentTime;
   const t = performance.now();
   try {
     const res = landmarker.detectForVideo(video, t);
     feed((res.landmarks || []).map((lm, i) => ({ lm, side: res.handedness?.[i]?.[0]?.categoryName || res.handednesses?.[i]?.[0]?.categoryName || 'h' + i })), t);
   } catch (e) { return; /* quadro perdido */ }
-  if (PERF.last) { const f = 1000 / Math.max(1, t - PERF.last); PERF.fps = PERF.fps ? PERF.fps * .9 + f * .1 : f; }
-  PERF.last = t;
-  if (!PERF.st || t - PERF.st > 1000) { PERF.st = t; PERF.shown = Math.round(PERF.fps); }
+  perfMark(t, performance.now() - t);
 }
 const hasVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 function onVideoFrame() { if (!on) { vfc = 0; return; } vfc = video.requestVideoFrameCallback(onVideoFrame); if (!document.hidden) detect(); }
@@ -401,9 +462,10 @@ async function start() {
     help.classList.remove('off'); clearTimeout(helpT); helpT = setTimeout(() => help.classList.add('off'), 12000);
     if (!raf) raf = requestAnimationFrame(tick);
     if (hasVFC && !vfc) vfc = video.requestVideoFrameCallback(onVideoFrame);
-    if (!landmarker) stTxt.textContent = T_('Carregando a visão das mãos…');
+    if (!engine) stTxt.textContent = T_('Carregando a visão das mãos…');
     toast('Modo Stark ligado. A câmera é processada só neste aparelho, nenhuma imagem sai daqui.');
     await modP;
+    startT = performance.now(); busy = false;
     status(0);
   } catch (e) {
     const n = e && e.name;
@@ -418,7 +480,8 @@ function stop(quiet) {
   on = false;
   if (stream) { for (const t of stream.getTracks()) t.stop(); stream = null; }
   if (vfc && hasVFC) { video.cancelVideoFrameCallback(vfc); vfc = 0; }
-  video.srcObject = null; lastVT = -1; PERF.fps = PERF.last = PERF.shown = 0;
+  video.srcObject = null; lastVT = -1; PERF.fps = PERF.last = PERF.shown = 0; startT = 0; busy = false;
+  if (liteOn) { liteOn = false; A.lite(false); }
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
   if (S_.pinch) releaseNode(S_.pinch);
   Object.assign(S_, { palms: null, hands: [], cur: null, pinch: null, zoomD: 0, openD: 0, fist0: 0, fistDone: false, lost: 0, mode: '', coast: null, fx: null, fy: null });
@@ -431,6 +494,7 @@ btn.addEventListener('click', () => (on ? stop() : start()));
 // Para testes: alimenta pontos de mão falsos sem câmera.
 window.menteStark = {
   feed: (hands, now) => { document.body.classList.add('stark'); feed(hands, now); draw(now ?? performance.now()); },
+  diag: () => ({ ...DIAG, fps: Math.round(PERF.fps), lite: liteOn }),
   state: () => ({ on, mode: S_.mode, coast: !!S_.coast, cur: S_.cur && { ...S_.cur }, pinch: !!S_.pinch, hands: S_.hands.map(h => ({ pinch: h.pinch, fist: h.fist, ext: h.ext })) }),
   stop,
 };
