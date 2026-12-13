@@ -5,19 +5,20 @@ const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 let lm = null, delegate = '';
 
-async function init() {
+async function init(pref) {
   const { FilesetResolver, HandLandmarker } = await import(MP + '/vision_bundle.mjs');
   const files = await FilesetResolver.forVisionTasks(MP + '/wasm', true);   // versão módulo, própria para worker
   const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2,
     minHandDetectionConfidence: .6, minHandPresenceConfidence: .6, minTrackingConfidence: .5 });
-  try { lm = await HandLandmarker.createFromOptions(files, opts('GPU')); delegate = 'GPU'; }
-  catch (e) { lm = await HandLandmarker.createFromOptions(files, opts('CPU')); delegate = 'CPU'; }
+  const other = pref === 'CPU' ? 'GPU' : 'CPU';
+  try { lm = await HandLandmarker.createFromOptions(files, opts(pref)); delegate = pref; }
+  catch (e) { lm = await HandLandmarker.createFromOptions(files, opts(other)); delegate = other; }
 }
 
 self.onmessage = async e => {
   const m = e.data;
   if (m.type === 'init') {
-    try { await init(); self.postMessage({ type: 'ready', delegate }); }
+    try { await init(m.delegate === 'CPU' ? 'CPU' : 'GPU'); self.postMessage({ type: 'ready', delegate }); }
     catch (err) { self.postMessage({ type: 'fail', error: String(err && err.message || err) }); }
     return;
   }

@@ -398,8 +398,12 @@ function drawGestures(now) {
 /* ---------- câmera e modelo ---------- */
 // Motor de detecção: num Worker (paralelo ao desenho) quando o navegador deixa; senão na linha principal.
 let engine = '', W = null, busy = false, startT = 0, liteOn = false;
+// Calibração: mede a leitura na placa de vídeo e no processador e fica com a mais rápida neste aparelho.
+const DKEY = 'mente.stark.delegate';
+const CAL = { n: 0, ms: [], tried: {}, done: false, swapping: false };
+const prefDelegate = () => { try { return localStorage.getItem(DKEY) || 'GPU'; } catch (e) { return 'GPU'; } };
 const DIAG = { engine: '', delegate: '', detMs: 0 };
-function loadWorker() {
+function loadWorker(pref) {
   return new Promise((ok, no) => {
     if (!window.Worker || !window.createImageBitmap || !window.OffscreenCanvas) return no(new Error('sem worker'));
     let w;
@@ -411,7 +415,7 @@ function loadWorker() {
       if (m.type === 'ready') { clearTimeout(tm); DIAG.delegate = m.delegate; w.onmessage = onWorker; w.onerror = null; ok(w); }
       else if (m.type === 'fail') { clearTimeout(tm); w.terminate(); no(new Error(m.error)); }
     };
-    w.postMessage({ type: 'init' });
+    w.postMessage({ type: 'init', delegate: pref });
   });
 }
 async function loadMain() {
@@ -424,7 +428,7 @@ async function loadMain() {
 }
 async function loadModel() {
   if (engine) return;
-  try { W = await loadWorker(); engine = 'worker'; }
+  try { W = await loadWorker(prefDelegate()); engine = 'worker'; }
   catch (e) { await loadMain(); engine = 'main'; }
   DIAG.engine = engine;
 }
@@ -435,8 +439,30 @@ function onWorker(e) {
   const t = performance.now();
   feed(m.landmarks.map((lm, i) => ({ lm, side: m.sides[i] })), t);
   perfMark(t, m.ms);
+  calibrate(m.ms);
+}
+function calibrate(ms) {
+  if (CAL.done || CAL.swapping || engine !== 'worker') return;
+  if (++CAL.n <= 12) return;                       // ignora o aquecimento
+  CAL.ms.push(ms); if (CAL.ms.length < 25) return;
+  const med = CAL.ms.slice().sort((a, b) => a - b)[12];
+  CAL.tried[DIAG.delegate] = med; CAL.ms = []; CAL.n = 0;
+  const other = DIAG.delegate === 'GPU' ? 'CPU' : 'GPU';
+  if (med <= 45 || CAL.tried[other] !== undefined) {   // rápido o bastante, ou já comparou os dois
+    const best = CAL.tried[other] !== undefined && CAL.tried[other] < med ? other : DIAG.delegate;
+    try { localStorage.setItem(DKEY, best); } catch (e) {}
+    if (best !== DIAG.delegate) swapTo(best, true); else CAL.done = true;
+    return;
+  }
+  swapTo(other, false);
+}
+function swapTo(d, final) {
+  CAL.swapping = true;
+  loadWorker(d).then(nw => { const old = W; W = nw; busy = false; old && old.terminate(); CAL.swapping = false; if (final) CAL.done = true; })
+    .catch(() => { CAL.swapping = false; CAL.done = true; });
 }
 function perfMark(t, ms) {
+  if (CAL.n <= 12 && !CAL.done && DIAG.detMs > ms * 3) DIAG.detMs = ms;   // não deixa o aquecimento distorcer a média
   DIAG.detMs = DIAG.detMs ? DIAG.detMs * .9 + ms * .1 : ms;
   if (PERF.last) { const f = 1000 / Math.max(1, t - PERF.last); PERF.fps = PERF.fps ? PERF.fps * .9 + f * .1 : f; }
   PERF.last = t;
@@ -526,7 +552,7 @@ btn.addEventListener('click', () => (on ? stop() : start()));
 // Para testes: alimenta pontos de mão falsos sem câmera.
 window.menteStark = {
   feed: (hands, now) => { document.body.classList.add('stark'); feed(hands, now); draw(now ?? performance.now()); },
-  diag: () => ({ ...DIAG, camFps: CAM.fps, fps: Math.round(PERF.fps), lite: liteOn }),
+  diag: () => ({ ...DIAG, camFps: CAM.fps, cal: { ...CAL.tried, done: CAL.done }, fps: Math.round(PERF.fps), lite: liteOn }),
   state: () => ({ on, mode: S_.mode, coast: !!S_.coast, cur: S_.cur && { ...S_.cur }, pinch: !!S_.pinch, hands: S_.hands.map(h => ({ pinch: h.pinch, fist: h.fist, ext: h.ext })) }),
   stop,
 };
